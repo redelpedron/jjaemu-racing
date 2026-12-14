@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="jjaemu-racing-logo.webp" alt="Jjaemu Racing" width="100%">
+</p>
+
 # 째무 레이싱 (Jjaemu Racing) 🐈
 
 A 3D browser racing game starring Jjaemu, a ginger cat who doubles as a car. Built with love for this cat.
