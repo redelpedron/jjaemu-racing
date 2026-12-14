@@ -10,7 +10,7 @@ A 3D browser racing game starring Jjaemu, a ginger cat who doubles as a car. Bui
 
 **Meet Jjaemu:** [@jjaemu_ on Instagram](https://www.instagram.com/jjaemu_)
 
-**Play:** `https://YOUR-USERNAME.github.io/YOUR-REPO/`
+**Play:** `https://redelpedron.github.io/jjaemu-racing/`
 
 ## Controls
 
