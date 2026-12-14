@@ -18,7 +18,7 @@ A 3D browser racing game starring Jjaemu, a ginger cat who doubles as a car. Bui
 | Steer right | D ▶ | D |
 | Jump (with a meow) | Jump | Space |
 
-Tap **Start race** to begin. Supported phones switch to fullscreen landscape.
+Tap **Start race** to begin. Phones that allow it switch to fullscreen in portrait; tap 🔄 to flip to landscape and back. Other phones follow your device's rotation.
 
 ## The race
 
@@ -26,11 +26,12 @@ Tap **Start race** to begin. Supported phones switch to fullscreen landscape.
 - 5-speed automatic gearbox, speedometer, rev bar and engine sound
 - Minimap showing all four racers
 - Warnings for going off track or the wrong way
-- Shortcuts send you back to where you left the road
+- Leaving the road slows you down, more the further out you go
+- Racers bump into each other: you and the rivals, and rivals into each other
 - Your best time is saved in your browser
 - Swaying grass, blossom trees, a rippling pond, mountains and a sunny sky
 
-Cars and trees don't have collision yet.
+Trees don't have collision yet.
 
 ## Run it yourself
 
