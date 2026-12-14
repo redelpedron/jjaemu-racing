@@ -22,7 +22,7 @@ A 3D browser racing game starring Jjaemu, a ginger cat who doubles as a car. Bui
 | Steer right | D ▶ | D |
 | Jump (with a meow) | Jump | Space |
 
-Tap **Start race** to begin. Phones that allow it switch to fullscreen in portrait; tap 🔄 to flip to landscape and back. Other phones follow your device's rotation.
+Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch to fullscreen in portrait; tap 🔄 to flip to landscape and back. Other phones follow your device's rotation.
 
 ## The race
 
@@ -31,24 +31,30 @@ Tap **Start race** to begin. Phones that allow it switch to fullscreen in portra
 - Minimap showing all four racers
 - Warnings for going off track or the wrong way
 - Leaving the road slows you down, more the further out you go
-- Racers bump into each other: you and the rivals, and rivals into each other
+- Racers bump into each other with a meow: you and the rivals, and rivals into each other (quieter the further away they are)
 - Your best time is saved in your browser
 - Swaying grass, blossom trees, a rippling pond, mountains and a sunny sky
 
 Trees don't have collision yet.
 
+## Languages
+
+English and Korean (한국어). The game starts in Korean if your browser is set to Korean, otherwise in English. You can switch on the title screen, and your choice is saved in your browser. WASD also works while your keyboard is in Hangul mode.
+
 ## Run it yourself
 
-The whole game is in `index.html`. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection.
+The game is in `index.html`, with the title logo and bump meow as separate files beside it. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the bump meow.
 
 To host it with GitHub Pages:
 
-1. Put `index.html` in the top level of a public repository.
+1. Put `index.html`, `jjaemu-racing-logo.webp` and `sound_garage-cat-meow-8-fx-306184.mp3` in the top level of a public repository.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 
 ## Credits
 
 The car is a low-poly take on the **째무자동차 종이모형** (Jjaemu car papercraft) sheet, using its artwork as textures.
+
+Sound Effect by [SOUND_GARAGE](https://pixabay.com/users/sound_garage-47313534/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=306184) from [Pixabay](https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=306184).
 
 Jjaemu's name, likeness and the papercraft artwork belong to their respective owners. Please ask them before reusing any of it.
