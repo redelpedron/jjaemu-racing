@@ -114,10 +114,10 @@ for(const x of[-1,1])for(const z of[-1.5,1.3]){const w=mesh(new T.CylinderGeomet
 S.add(car);return car}
 
 const STR={
-en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive, jump whenever you like.',start:'Start race',again:'Race again',jump:'Jump',flip:'Flip orientation',sfx:'Meow sound:',
+en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',again:'Race again',jump:'Jump',flip:'Flip orientation',sfx:'Meow sound:',
 gear:n=>'Gear '+n,lap:n=>`Lap ${n}/3`,place:n=>`Place ${n}/4`,time:t=>`Time ${t}s`,best:t=>`Best ${t}s`,ready:n=>`Get ready… ${n}`,wrong:'Wrong way! Turn around',off:'Off track!',
 done:(p,t)=>`Finished ${p}${['st','nd','rd','th'][p-1]} in ${t} seconds`},
-ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W를 누르고 있으면 달려요. 점프는 언제든지.',start:'레이스 시작',again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',sfx:'야옹 효과음:',
+ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',sfx:'야옹 효과음:',
 gear:n=>`${n}단`,lap:n=>`랩 ${n}/3`,place:n=>`순위 ${n}/4`,time:t=>`시간 ${t}초`,best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
 done:(p,t)=>`${p}위로 완주! 기록 ${t}초`}};
 let lang,result=null; // result of the last race, kept so it can be re-worded when the language changes
@@ -134,6 +134,19 @@ setLang(STR[saved]?saved:navigator.language.startsWith('ko')?'ko':'en');
 const me=cat(0xffffff),ai=[0xaaccff,0xffaacc,0xbbffaa].map((c,i)=>({m:cat(c),d:6+i*5,v:36+i*3.5,hx:[-5,5,0][i]}));
 const touching=new Set; // car pairs in contact, so rubbing side by side meows once
 const key={};let on=0,time=0,count=0,spd=0,yaw=0,y=0,vy=0,idx=0,lap=0,gear=1,away=0,kx=0,kz=0,land=0,AC,o1,o2,gn;
+// Drift: tap Jump while steering and land still holding that direction. Letting go cashes the charge in as a boost.
+let drift=0,charge=0,boost=0,hop=0,slip=0; // drift: 1 left, -1 right
+const tier=()=>charge>=1.6?2:charge>=.7?1:0;
+function driftStep(dt,steer,off){boost=Math.max(0,boost-dt);
+if(hop&&!y){hop=0;if(steer&&spd>12&&!off){drift=steer;charge=0}}
+if(!drift)return;
+if(off||spd<8)drift=0; // left the road or nearly stopped: no boost
+else if(!key[drift>0?'a':'d']){const t=tier();if(t){boost=t*.6;spd+=t*3}drift=0}
+else charge+=dt}
+// Sparks behind the rear wheels: white, then blue, then orange as the boost charges
+const spark=new T.MeshBasicMaterial,sparks=Array.from({length:14},()=>mesh(new T.BoxGeometry(.16,.16,.16),spark,0,0,0,me));
+function showSparks(){spark.color.setHex(boost?0xff5a1f:[0xffffff,0x39b8ff,0xffa21f][tier()]);
+sparks.forEach((s,i)=>{s.visible=!!(drift||boost);s.position.set((i%2?1:-1)*(1.1+Math.random()*.4),.1+Math.random()*.6,-1.8-Math.random()*1.4)})}
 // e.code names the physical key, so WASD still works when a Korean keyboard is in Hangul mode (e.key would be ㅈㅁㄴㅇ)
 const CODES={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' '},press=v=>e=>hold(CODES[e.code]||e.key.toLowerCase(),'kb'+e.code,v);
 // A control stays down while anything (finger, mouse or keyboard) is still holding it
@@ -154,7 +167,7 @@ function bumpMeow(x,z){if(!meowBuf)return;const t=AC.currentTime,vol=1-Math.hypo
 if(vol<=0||(t-meowAt<.3&&vol<=meowVol))return; // don't stack meows, but never let a far one mute a nearer one
 meowAt=t;meowVol=vol;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=meowBuf;g.gain.value=2*vol;s.connect(g).connect(AC.destination);s.start(0,.15)} // skip the file's leading silence
 function meow(){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.setValueAtTime(500,t);o.frequency.linearRampToValueAtTime(900,t+.12);o.frequency.linearRampToValueAtTime(420,t+.45);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(AC.destination);o.start();o.stop(t+.5)}
-function reset(){me.position.set(0,0,0);spd=yaw=y=vy=time=idx=lap=away=kx=kz=0;count=3;result=null;touching.clear();ai.forEach((a,i)=>{a.d=6+i*5;a.x=a.hx;a.lv=0;a.s=a.v})}
+function reset(){me.position.set(0,0,0);spd=yaw=y=vy=time=idx=lap=away=kx=kz=0;count=3;result=null;touching.clear();drift=charge=boost=hop=slip=0;ai.forEach((a,i)=>{a.d=6+i*5;a.x=a.hx;a.lv=0;a.s=a.v})}
 oncontextmenu=e=>e.preventDefault(); // long-pressing a drive button must not open the browser menu
 // Portrait is the default. The lock only works in fullscreen on supporting phones (e.g. Android Chrome); there the flip button
 // toggles portrait/landscape. Elsewhere (iOS, desktop) the button stays hidden and the phone's own rotation applies.
@@ -197,10 +210,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
 if(on){if(count>0)count-=dt;else time+=dt;const run=count<=0;
 // off the road, top speed eases from 18 m/s at the edge to 10 m/s deep in the grass; jumping doesn't dodge it
 const off=away>11;
-if(run&&key.w)spd+=(26-gear*3)*dt;if(key.s)spd-=40*dt;spd-=(2+spd*.04)*dt;if(off){const cap=Math.max(10,18-(away-11)*.6);if(spd>cap)spd=Math.max(cap,spd-45*dt)}spd=Math.max(0,Math.min(56,spd));
-yaw+=((key.a?1:0)-(key.d?1:0))*1.9*Math.min(1,spd/12)*dt;
-if(key[' ']&&y==0&&run){vy=11;meow()}vy-=28*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0;
-me.position.x+=(Math.sin(yaw)*spd+kx)*dt;me.position.z+=(Math.cos(yaw)*spd+kz)*dt;const kd=Math.exp(-5*dt);kx*=kd;kz*=kd;me.position.y=y;me.rotation.y=yaw;
+if(run&&key.w)spd+=(26-gear*3)*dt;if(key.s)spd-=40*dt;spd-=(2+spd*.04)*dt;if(boost)spd+=22*dt;if(off){const cap=Math.max(10,18-(away-11)*.6);if(spd>cap)spd=Math.max(cap,spd-45*dt)}spd=Math.max(0,Math.min(boost?64:Math.max(56,spd-20*dt),spd));
+const steer=(key.a?1:0)-(key.d?1:0);yaw+=(drift?drift*2.5:steer*1.9)*Math.min(1,spd/12)*dt;
+if(key[' ']&&y==0&&run&&!drift){vy=11;hop=1;meow()}vy-=28*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0;driftStep(dt,steer,off);slip+=(drift*.45-slip)*Math.min(1,10*dt);
+me.position.x+=(Math.sin(yaw)*spd+kx)*dt;me.position.z+=(Math.cos(yaw)*spd+kz)*dt;const kd=Math.exp(-5*dt);kx*=kd;kz*=kd;me.position.y=y;me.rotation.y=yaw+slip;
 let g=0,bd=1e9;P.forEach((q,i)=>{const d=(q.x-me.position.x)**2+(q.z-me.position.z)**2;if(d<bd){bd=d;g=i}});away=Math.sqrt(bd);
 // progress and laps only update while on the road
 if(away<=11){if(idx>N*.8&&g<N*.2)lap++;if(idx<N*.2&&g>N*.8)lap--;idx=g}
@@ -211,11 +224,11 @@ if(AC){const f=45+rpm*110;o1.frequency.value=f;o2.frequency.value=f*.5;gn.gain.v
 $('v').textContent=Math.round(spd*3.6);const tx=STR[lang];$('g').textContent=tx.gear(gear);$('bar').style.width=rpm*110+'px';
 const bt=best();
 $('hud').textContent=`${tx.lap(Math.max(1,Math.min(3,lap+1)))}   ${tx.place(place)}\n${tx.time(time.toFixed(1))}${bt?'   '+tx.best(bt.toFixed(1)):''}${on&&count>0?'\n'+tx.ready(Math.ceil(count)):''}`;
-if(on&&lap>=3){on=0;try{if(!bt||time<bt)localStorage.jjaemuBest=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
+if(on&&lap>=3){on=drift=boost=0;try{if(!bt||time<bt)localStorage.jjaemuBest=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
 const td=path.getTangentAt(idx/N),back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
 const wm=!on?'':back?tx.wrong:away>11?tx.off:'';
 $('warn').textContent=wm;$('warn').style.display=wm?'block':'none';
-minimap();U.value=now/1000;sky.position.copy(C.position);
+showSparks();minimap();U.value=now/1000;sky.position.copy(C.position);
 C.position.lerp(V(me.position.x-Math.sin(yaw)*10,5+y*.5,me.position.z-Math.cos(yaw)*10),1-Math.exp(-8*dt));C.lookAt(me.position.x,1.8+y*.5,me.position.z);R.render(S,C)}
 requestAnimationFrame(loop);
 </script></body></html>

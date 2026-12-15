@@ -21,6 +21,9 @@ A 3D browser racing game starring Jjaemu, a ginger cat who doubles as a car. Bui
 | Steer left | A ◀ | A |
 | Steer right | D ▶ | D |
 | Jump (with a meow) | Jump | Space |
+| Drift | Hold A or D, tap Jump | Hold A or D, tap Space |
+
+Keep holding the direction after landing to drift. Sparks turn blue, then orange; let go for a short or longer boost.
 
 Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch to fullscreen in portrait; tap 🔄 to flip to landscape and back. Other phones follow your device's rotation.
 
