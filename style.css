@@ -16,9 +16,32 @@ button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent ce
 .key.down::after,#jump.down,#rot.down,#msg button.down,#msg button:active{transition:transform .11s ease-out,filter .11s,box-shadow .11s}
 #jump{--img:url(assets/images/btn-jump-en.webp);width:calc(var(--s)*1.707);height:calc(var(--s)*1.14);right:4px;bottom:calc(24px + var(--s)*1.692 + env(safe-area-inset-bottom,0px))}
 #jump:lang(ko){--img:url(assets/images/btn-jump-ko.webp)}
-#hud{top:calc(10px + env(safe-area-inset-top,0px));left:16px;font:700 18px system-ui;text-shadow:0 2px 3px #0008;white-space:pre}
-#spd{top:calc(10px + env(safe-area-inset-top,0px));right:16px;text-align:right;text-shadow:0 2px 3px #0008}
-#v{font-size:44px;font-weight:800}#bar{position:static;height:8px;background:#ffd166;margin-left:auto}
+/* Telemetry HUD, "Motorsport meets Cartoon Arcade": charcoal panels, white tabular numbers, orange accents.
+   Only the driving information is sim-style; the drive buttons and menus keep their cartoon art. */
+:root{--hud-font:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif;--hud-bg:#17191ee0;--hud-dim:#a3a9b3;--hud-accent:#ff8c1a;--hud-red:#ff4a2e}
+#hud,#spd{box-sizing:border-box;padding:5px 9px 6px;background:var(--hud-bg);color:var(--hud-dim);font:600 9px/13px var(--hud-font);font-variant-numeric:tabular-nums;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+html:lang(ko) #hud,html:lang(ko) #spd{letter-spacing:0}
+#hud div,#spd div{position:relative} /* the global div{position:fixed} is meant for the controls, not for rows inside a panel */
+#hud{top:calc(10px + env(safe-area-inset-top,0px));left:10px;width:158px;border-left:3px solid var(--hud-accent);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+#spd{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:134px;border-right:3px solid var(--hud-accent);clip-path:polygon(0 0,100% 0,100% 100%,9px 100%,0 calc(100% - 9px))}
+.hr{display:flex;justify-content:space-between;align-items:baseline;gap:4px;height:13px;border-radius:2px} /* explicit height: baseline alignment would otherwise stretch rows */
+.hr b{color:#fff;font-size:12px;line-height:1;font-weight:700;letter-spacing:0}
+.cur{height:19px}.cur b{font-size:14px}
+#h-best{color:var(--hud-accent)}
+/* speed and gear */
+.sm{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.sn{display:flex;flex-direction:column;align-items:flex-end}.sn span{font-size:8px;line-height:10px}
+#v{display:block;min-width:3ch;text-align:right;font:italic 800 33px/31px var(--hud-font);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:#fff}
+.gr{display:flex;flex-direction:column;align-items:center;min-width:32px;padding:2px 4px 1px;background:#0007;border-radius:5px}.gr span{font-size:8px;line-height:9px}
+#g{display:block;font:italic 800 26px/26px var(--hud-font);font-variant-numeric:tabular-nums;color:var(--hud-accent)}
+/* rev bar and throttle bar: the fill is scaled from JS each frame (transform only, no layout) */
+.tr{height:5px;background:#ffffff26;overflow:hidden}
+.tr i{position:absolute;inset:0;transform:scaleX(0);transform-origin:0 50%}
+.rev{margin:2px 0 4px}.rev i{background:#fff}.rev.red i{background:var(--hud-red)}
+.th{align-items:center}.th .tr{flex:1;height:7px;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),#0000 calc(10% - 2px) 10%);mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),#0000 calc(10% - 2px) 10%)}
+.th .tr i{background:var(--hud-accent)}
+/* race-start countdown, centred (it used to be a line in the corner text) */
+#ready{display:none;top:42%;left:0;right:0;text-align:center;font:italic 800 32px var(--hud-font);color:#fff;text-shadow:0 3px 0 #8a3300,0 0 3px #000c,0 0 14px #000a;pointer-events:none}
 #msg{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#4a2a1766;text-align:center;padding:16px}
 #msg{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));word-break:keep-all;text-shadow:0 2px 3px #000a}
 #msg h1{margin:0;width:100%;display:flex;justify-content:center}
@@ -46,7 +69,7 @@ button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent ce
 #maps canvas{width:100%}#maps small{font-size:11px;font-weight:400}
 #back{margin-top:14px;padding:6px 22px;font-size:15px}
 /* pause button and menu */
-#pause{top:calc(112px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;padding:0;font-size:14px}
+#pause{top:calc(112px + env(safe-area-inset-top,0px));right:10px;width:44px;height:44px;padding:0;font-size:14px}
 .menu #pause{visibility:hidden}
 #pausemenu{display:none;position:static;flex-direction:column;align-items:center;gap:10px}
 #msg.paused>*{display:none}#msg.paused:not(.pick)>#pausemenu{display:flex}
@@ -59,7 +82,7 @@ button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent ce
 #blur{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask-image:radial-gradient(ellipse at 50% 55%,transparent 40%,#000 80%);mask-image:radial-gradient(ellipse at 50% 55%,transparent 40%,#000 80%)}
 .menu #blur,.menu #wind{display:none}
 /* race controls stay out of the way while the title screen is up */
-.menu #hud,.menu #spd,.menu #map,.menu button[data-k],.menu #rot{visibility:hidden}
+.menu #hud,.menu #spd,.menu #ready,.menu #map,.menu button[data-k],.menu #rot{visibility:hidden}
 #warn{display:none;top:30%;left:50%;transform:translateX(-50%);background:#c0392bdd;padding:10px 18px;border-radius:12px;font:800 20px system-ui;white-space:nowrap;pointer-events:none}
 #map{position:fixed;left:10px;top:calc(84px + env(safe-area-inset-top,0px));width:120px;height:120px;pointer-events:none}
 #rot{--img:url(assets/images/btn-rotate.webp);display:none;top:calc(210px + env(safe-area-inset-top,0px));left:42px;width:56px;height:44px;background-size:contain}

@@ -33,12 +33,13 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 - Three tracks to pick from (Catnip Lake, Kitty Ears, Fishy Treat), each with its own best time
 - Wind streaks and an edge blur above 90% of top speed
 - Three laps against three rival Jjaemus
-- 5-speed automatic gearbox, speedometer, rev bar and engine sound
+- 5-speed automatic gearbox and engine sound
+- Motorsport-style telemetry HUD: speed, gear, RPM (the bar turns red at the rev limiter), a throttle bar, lap and position, and lap times (current, last and best)
 - Minimap showing all four racers
 - Warnings for going off track or the wrong way
 - Leaving the road slows you down, more the further out you go
 - Racers bump into each other with a meow: you and the rivals, and rivals into each other (quieter the further away they are)
-- Your best time is saved in your browser
+- Your best race time and best lap are saved in your browser, per track
 - Swaying grass, blossom trees, a rippling pond, mountains and a sunny sky
 
 Trees don't have collision yet.

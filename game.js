@@ -71,10 +71,10 @@ S.add(car);return car}
 
 const STR={
 en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',pause:'Pause',paused:'Paused',resume:'Resume',restart:'Restart race',tracks:'Select track',quit:'Quit to main menu',pick:'Pick a track',back:'Back',maps:['Catnip Lake','Kitty Ears','Fishy Treat'],again:'Race again',jump:'Jump',flip:'Flip orientation',
-gear:n=>'Gear '+n,lap:n=>`Lap ${n}/3`,place:n=>`Place ${n}/4`,time:t=>`Time ${t}s`,best:t=>`Best ${t}s`,ready:n=>`Get ready… ${n}`,wrong:'Wrong way! Turn around',off:'Off track!',
+h_lap:'Lap',h_pos:'Pos',h_cur:'Current lap',h_last:'Last lap',h_best:'Best lap',h_gear:'Gear',h_thr:'Throttle',best:t=>`Best ${t}s`,ready:n=>`Get ready… ${n}`,wrong:'Wrong way! Turn around',off:'Off track!',
 done:(p,t)=>`Finished ${p}${['st','nd','rd','th'][p-1]} in ${t} seconds`},
 ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',pause:'일시정지',paused:'일시정지',resume:'계속하기',restart:'다시 시작',tracks:'코스 선택',quit:'메인 메뉴로',pick:'코스를 골라 주세요',back:'뒤로',maps:['캣닢 호수','냥이 귀 고개','생선 간식 길'],again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
-gear:n=>`${n}단`,lap:n=>`랩 ${n}/3`,place:n=>`순위 ${n}/4`,time:t=>`시간 ${t}초`,best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
+h_lap:'랩',h_pos:'순위',h_cur:'현재 랩',h_last:'직전 랩',h_best:'최고 랩',h_gear:'기어',h_thr:'스로틀',best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
 done:(p,t)=>`${p}위로 완주! 기록 ${t}초`}};
 let lang,result=null; // result of the last race, kept so it can be re-worded when the language changes
 const best=(m=map)=>{try{return+localStorage['jjaemuBest'+(m||'')]||0}catch(e){return 0}};
@@ -86,7 +86,8 @@ document.querySelectorAll('[data-map]').forEach((b,i)=>{const pts=curve(i).getSp
 g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=22;g.stroke(r);g.strokeStyle='#5d5a63';g.lineWidth=12;g.stroke(r);g.fillStyle='#ff8c1a';g.beginPath();g.arc(...f(pts[0]),16,0,7);g.fill()});
 function setLang(l){lang=l;const s=STR[l];document.documentElement.lang=l;document.title=s.title;$('logo').alt=s.title;$('logo').src=`assets/images/logo-${l}.webp`;
 $('jump').setAttribute('aria-label',s.jump);$('rot').title=s.flip;
-document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang==l));menu()}
+document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang==l));
+document.querySelectorAll('[data-s]').forEach(e=>e.textContent=s[e.dataset.s]);menu()}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);try{localStorage.jjaemuLang=lang}catch(e){}});
 let saved;try{saved=localStorage.jjaemuLang}catch(e){}
 setLang(STR[saved]?saved:navigator.language.startsWith('ko')?'ko':'en');
@@ -96,6 +97,9 @@ const touching=new Set; // car pairs in contact, so rubbing side by side meows o
 const key={};let paused=0,on=0,time=0,count=0,spd=0,yaw=0,y=0,vy=0,idx=0,lap=0,gear=1,away=0,kx=0,kz=0,land=0,AC,gn;
 // Drift: tap Jump while steering and land still holding that direction. Letting go cashes the charge in as a boost.
 let drift=0,charge=0,boost=0,hop=0,slip=0; // drift: 1 left, -1 right
+// HUD state: lap clock, best lap (saved per track), the speed readout's glide, and what the gear/countdown readouts last showed
+let lapStart=0,lapMax=0,lastLap=0,bestLap=0,shown=0,hg=0,hr=0;
+function savedLap(m){try{return+localStorage['jjaemuBestLap'+m]||0}catch(e){return 0}} // a function declaration: reset() runs before the HUD block below
 const tier=()=>charge>=1.6?2:charge>=.7?1:0;
 function driftStep(dt,steer,off){boost=Math.max(0,boost-dt);
 if(hop&&!y){hop=0;if(steer&&spd>12&&!off){drift=steer;charge=0}}
@@ -134,6 +138,7 @@ const engineFiles=Object.keys(ENGINE).map(k=>[k,fetch(`assets/audio/engine-${k}.
 function loadEngine(){engineFiles.forEach(([k,file])=>file.then(d=>d&&AC.decodeAudioData(d,b=>{const s=AC.createBufferSource(),g=AC.createGain();
 s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(gn);s.start();eng[k]={s,g}},()=>{})))}
 const clamp01=v=>Math.max(0,Math.min(1,v));
+const RED=8184,REV_MAX=9000; // the limiter sound starts at RED (the HUD redline too); REV_MAX is the tach's full scale (a drift boost reaches 8800)
 let revs=1000,pedal=0;
 function engineSound(dt){if(!AC)return;gn.gain.value=on?VOLUME:0;
 const n=clamp01((spd-TOP[gear-1]*.6)/(TOP[gear]-TOP[gear-1]*.6)),ease=Math.min(1,10*dt);
@@ -144,7 +149,7 @@ const set=(k,level,cents=0)=>{const e=eng[k];if(!e)return;e.g.gain.value=level*E
 const pitch=k=>(revs-ENGINE[k][0])*.2,whine=count>0?0:1,ratio=GEARS[gear-1];
 set('on_high',gas*high,pitch('on_high'));set('on_low',gas*low,pitch('on_low'));
 set('off_high',lift*high,pitch('off_high'));set('off_low',lift*low,pitch('off_low'));
-set('limiter',clamp01((revs-8184)/716));
+set('limiter',clamp01((revs-RED)/716));
 set('tranny_on',gas*whine,revs*ratio*.05-100);set('tranny_off',lift*whine,revs*ratio*.035-800)}
 document.addEventListener('visibilitychange',()=>AC&&(document.hidden||paused?AC.suspend():AC.resume())); // silent in the background
 function sound(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext);gn=AC.createGain();gn.gain.value=0;gn.connect(AC.destination);loadEngine();
@@ -156,7 +161,7 @@ function bumpMeow(x,z){if(!meowBuf)return;const t=AC.currentTime,vol=1-Math.hypo
 if(vol<=0||(t-meowAt<.3&&vol<=meowVol))return; // don't stack meows, but never let a far one mute a nearer one
 meowAt=t;meowVol=vol;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=meowBuf;g.gain.value=2*vol;s.connect(g).connect(AC.destination);s.start(0,.15)} // skip the file's leading silence
 function meow(){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.setValueAtTime(500,t);o.frequency.linearRampToValueAtTime(900,t+.12);o.frequency.linearRampToValueAtTime(420,t+.45);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(AC.destination);o.start();o.stop(t+.5)}
-function reset(){me.position.set(0,0,0);spd=yaw=y=vy=time=idx=lap=away=kx=kz=0;count=3;result=null;touching.clear();drift=charge=boost=hop=slip=0;ai.forEach((a,i)=>{a.d=6+i*5;a.x=a.hx;a.lv=0;a.s=a.v})}
+function reset(){me.position.set(0,0,0);spd=yaw=y=vy=time=idx=lap=away=kx=kz=0;count=3;result=null;touching.clear();drift=charge=boost=hop=slip=0;lapStart=lapMax=lastLap=shown=0;bestLap=savedLap(map);ai.forEach((a,i)=>{a.d=6+i*5;a.x=a.hx;a.lv=0;a.s=a.v})}
 oncontextmenu=e=>e.preventDefault(); // long-pressing a drive button must not open the browser menu
 // Portrait is the default. The lock only works in fullscreen on supporting phones (e.g. Android Chrome); there the flip button
 // toggles portrait/landscape. Elsewhere (iOS, desktop) the button stays hidden and the phone's own rotation applies.
@@ -212,6 +217,28 @@ if(vn<0){const j=-(1+BOUNCE)*vn/2;a.hit(-nx*j,-nz*j);b.hit(nx*j,nz*j)}}} // equa
 function stepAI(dt,racing){
 if(racing)ai.forEach(a=>{a.d+=a.s*dt;a.lv+=(a.hx-a.x)*6*dt;a.lv*=Math.exp(-4*dt);a.x+=a.lv*dt;lim(a);a.s+=(a.v-a.s)*Math.min(1,1.5*dt)});
 ai.forEach(frame);if(racing){bump();ai.forEach(frame)}}
+// Telemetry HUD. put() touches the DOM only when a readout changes; the bars move with transform only.
+const LAPS=3,DASH='--:--.--',cache={},pad=(n,w=2)=>String(n).padStart(w,'0');
+const put=(id,v)=>{if(cache[id]!==v){cache[id]=v;$(id).textContent=v}};
+// mm:ss.cc, truncated like a timing screen (rounding could show 00:60.00)
+const clock=t=>{const c=Math.floor(Math.max(0,t)*100);return`${pad(c/6000|0)}:${pad(c/100%60|0)}.${pad(c%100)}`};
+const rpmText=r=>String(Math.round(r/10)*10).replace(/\B(?=(\d{3})+$)/g,',');
+const pop=(id,frames,ms,ease='cubic-bezier(.2,1.6,.4,1)')=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$(id).animate?.(frames,{duration:ms,easing:ease})};
+const flash=id=>pop(id,[{background:'#ff8c1acc'},{background:'#ff8c1a00'}],900,'ease-out');
+$('rmax').textContent=rpmText(REV_MAX);
+// Lap clock. lapMax stops backing over the line and crossing it again from counting as a new lap.
+function lapDone(){lastLap=time-lapStart;lapStart=time;lapMax=lap;flash('r-last');
+if(!bestLap||lastLap<bestLap){bestLap=lastLap;flash('r-best');try{localStorage['jjaemuBestLap'+map]=lastLap}catch(e){}}}
+function hudUpdate(dt,place){
+shown+=(spd-shown)*Math.min(1,12*dt); // the readout glides, so a bump doesn't snap the number
+put('v',Math.round(shown*3.6));
+if(gear!==hg){if(hg&&count<=0)pop('g',[{transform:'scale(1.5)'},{transform:'none'}],320);hg=gear}put('g',gear);
+put('rpm',rpmText(revs));$('rv').style.transform=`scaleX(${clamp01(revs/REV_MAX)})`;$('rv').parentNode.classList.toggle('red',revs>RED);
+$('th').style.transform=`scaleX(${pedal})`;
+put('h-lap',`${pad(Math.max(1,Math.min(LAPS,lap+1)))}/${pad(LAPS)}`);put('h-pos',`P${pad(place)}/${pad(ai.length+1)}`);
+put('h-cur',clock(time-lapStart));put('h-last',lastLap?clock(lastLap):DASH);put('h-best',bestLap?clock(bestLap):DASH);
+const rd=on&&count>0?Math.ceil(count):0; // race-start countdown
+if(rd!==hr){hr=rd;const e=$('ready');e.textContent=rd?STR[lang].ready(rd):'';e.style.display=rd?'block':'none';if(rd)pop('ready',[{transform:'scale(1.4)',opacity:.3},{transform:'none',opacity:1}],380)}}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
 if(paused){R.render(S,C);return}
@@ -225,14 +252,12 @@ me.position.x+=(Math.sin(yaw)*spd+kx)*dt;me.position.z+=(Math.cos(yaw)*spd+kz)*d
 let g=0,bd=1e9;P.forEach((q,i)=>{const d=(q.x-me.position.x)**2+(q.z-me.position.z)**2;if(d<bd){bd=d;g=i}});away=Math.sqrt(bd);
 // progress and laps only update while on the road
 if(away<=11){if(idx>N*.8&&g<N*.2)lap++;if(idx<N*.2&&g>N*.8)lap--;idx=g}
+if(lap>lapMax)lapDone();
 while(gear<5&&spd>TOP[gear])gear++;while(gear>1&&spd<TOP[gear-1]-3)gear--;}
 stepAI(dt,on&&count<=0);let place=1;ai.forEach(a=>{a.m.position.set(a.px,0,a.pz);a.m.rotation.y=Math.atan2(a.t.x,a.t.z);if(a.d>(lap+idx/N)*L)place++});
-const rpm=Math.max(.15,Math.min(1,(spd-(TOP[gear-1]*.6))/(TOP[gear]-TOP[gear-1]*.6)));
-engineSound(dt);speedFx(dt);
-$('v').textContent=Math.round(spd*3.6);const tx=STR[lang];$('g').textContent=tx.gear(gear);$('bar').style.width=rpm*110+'px';
-const bt=best();
-$('hud').textContent=`${tx.lap(Math.max(1,Math.min(3,lap+1)))}   ${tx.place(place)}\n${tx.time(time.toFixed(1))}${bt?'   '+tx.best(bt.toFixed(1)):''}${on&&count>0?'\n'+tx.ready(Math.ceil(count)):''}`;
-if(on&&lap>=3){on=drift=boost=0;try{if(!bt||time<bt)localStorage['jjaemuBest'+(map||'')]=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
+engineSound(dt);speedFx(dt);hudUpdate(dt,place);
+const tx=STR[lang],bt=best();
+if(on&&lap>=LAPS){on=drift=boost=0;try{if(!bt||time<bt)localStorage['jjaemuBest'+(map||'')]=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
 const td=path.getTangentAt(idx/N),back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
 const wm=!on?'':back?tx.wrong:away>11?tx.off:'';
 $('warn').textContent=wm;$('warn').style.display=wm?'block':'none';

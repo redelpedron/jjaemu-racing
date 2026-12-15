@@ -1,9 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Jjaemu Racing 째무 레이싱</title>
 <meta name="claude:search" content="A 3D kart-style racing game starring Jjaemu, a ginger cat papercraft car. Steer, jump and race three laps against rivals around a cherry blossom lake. Playable in English or Korean.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=4"></head><body class="menu">
+<link rel="stylesheet" href="style.css?v=5"></head><body class="menu">
 <div id="blur"></div><canvas id="wind"></canvas>
-<div id="hud"></div><canvas id="map" width="240" height="240"></canvas><div id="warn"></div><div id="spd"><span id="v">0</span> km/h<br><span id="g"></span><div id="bar"></div></div>
+<div id="hud">
+<div class="hr"><span><span data-s="h_lap"></span> <b id="h-lap"></b></span><span><span data-s="h_pos"></span> <b id="h-pos"></b></span></div>
+<div class="hr cur"><span data-s="h_cur"></span><b id="h-cur"></b></div>
+<div class="hr" id="r-last"><span data-s="h_last"></span><b id="h-last"></b></div>
+<div class="hr" id="r-best"><span data-s="h_best"></span><b id="h-best"></b></div>
+</div>
+<canvas id="map" width="240" height="240"></canvas><div id="warn"></div><div id="ready"></div>
+<div id="spd">
+<div class="sm"><div class="sn"><b id="v">0</b><span>km/h</span></div><div class="gr"><span data-s="h_gear"></span><b id="g">1</b></div></div>
+<div class="hr"><span>RPM</span><span><b id="rpm"></b> / <span id="rmax"></span></span></div>
+<div class="tr rev"><i id="rv"></i></div>
+<div class="hr th"><span data-s="h_thr"></span><div class="tr"><i id="th"></i></div></div>
+</div>
 <button class="key" data-k="a" aria-label="A" style="left:10px;background-image:url(assets/images/btn-a-base.webp);--cap:url(assets/images/btn-a-cap.webp)"></button>
 <button class="key" data-k="d" aria-label="D" style="left:calc(10px + var(--s)*1.154);background-image:url(assets/images/btn-d-base.webp);--cap:url(assets/images/btn-d-cap.webp)"></button>
 <button class="key v" data-k="w" aria-label="W" style="bottom:calc(14px + var(--s)*.846 + env(safe-area-inset-bottom,0px));background-image:url(assets/images/btn-w-base.webp);--cap:url(assets/images/btn-w-cap.webp)"></button>
@@ -19,4 +31,4 @@
 <p id="credit"><span class="en">Unofficial </span><a href="https://www.instagram.com/jjaemu_" target="_blank" rel="noopener">@jjaemu_</a> <span class="en">fan game</span><span class="ko">비공식 팬 게임</span><br>
 <span class="en">Engine</span><span class="ko">엔진</span>: <a href="https://github.com/markeasting/engine-audio" target="_blank" rel="noopener">engine-audio</a> (<a href="LICENSE-engine-audio.txt" target="_blank" rel="noopener">MIT</a>) · <span class="en">Meow</span><span class="ko">야옹</span>: <a href="https://pixabay.com/users/sound_garage-47313534/?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=306184" target="_blank" rel="noopener">SOUND_GARAGE</a> / <a href="https://pixabay.com//?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=306184" target="_blank" rel="noopener">Pixabay</a></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="game.js?v=4"></script></body></html>
+<script src="game.js?v=5"></script></body></html>
