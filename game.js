@@ -52,10 +52,10 @@ for(const x of[-1,1])for(const z of[-1.5,1.3]){const w=mesh(new T.CylinderGeomet
 S.add(car);return car}
 
 const STR={
-en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',again:'Race again',jump:'Jump',flip:'Flip orientation',sfx:'Meow sound:',
+en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',again:'Race again',jump:'Jump',flip:'Flip orientation',
 gear:n=>'Gear '+n,lap:n=>`Lap ${n}/3`,place:n=>`Place ${n}/4`,time:t=>`Time ${t}s`,best:t=>`Best ${t}s`,ready:n=>`Get ready… ${n}`,wrong:'Wrong way! Turn around',off:'Off track!',
 done:(p,t)=>`Finished ${p}${['st','nd','rd','th'][p-1]} in ${t} seconds`},
-ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',sfx:'야옹 효과음:',
+ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
 gear:n=>`${n}단`,lap:n=>`랩 ${n}/3`,place:n=>`순위 ${n}/4`,time:t=>`시간 ${t}초`,best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
 done:(p,t)=>`${p}위로 완주! 기록 ${t}초`}};
 let lang,result=null; // result of the last race, kept so it can be re-worded when the language changes
@@ -63,7 +63,7 @@ const best=()=>{try{return+localStorage.jjaemuBest||0}catch(e){return 0}};
 function menu(){const s=STR[lang],bt=best();$('sub').textContent=result?s.done(result.place,result.time.toFixed(1)):s.sub;
 $('best').textContent=bt?s.best(bt.toFixed(1)):'';$('go').textContent=result?s.again:s.start}
 function setLang(l){lang=l;const s=STR[l];document.documentElement.lang=l;document.title=s.title;$('logo').alt=s.title;$('logo').src=`assets/images/logo-${l}.webp`;
-$('jump').setAttribute('aria-label',s.jump);$('rot').title=s.flip;$('sfx').textContent=s.sfx;
+$('jump').setAttribute('aria-label',s.jump);$('rot').title=s.flip;
 document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang==l));menu()}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);try{localStorage.jjaemuLang=lang}catch(e){}});
 let saved;try{saved=localStorage.jjaemuLang}catch(e){}
@@ -116,6 +116,9 @@ set('off_high',lift*high,pitch('off_high'));set('off_low',lift*low,pitch('off_lo
 set('limiter',clamp01((revs-8184)/716));
 set('tranny_on',gas*whine,revs*ratio*.05-100);set('tranny_off',lift*whine,revs*ratio*.035-800)}
 document.addEventListener('visibilitychange',()=>AC&&(document.hidden?AC.suspend():AC.resume())); // silent in the background
+$('creditsbtn').onclick=()=>$('credits').showModal();
+// close on the button, or on a tap outside the box
+$('credits').onclick=e=>{if(e.target===$('credits')||e.target.closest('#close'))$('credits').close()};
 function sound(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext);gn=AC.createGain();gn.gain.value=0;gn.connect(AC.destination);loadEngine();
 meowFile.then(d=>d&&AC.decodeAudioData(d,b=>meowBuf=b,()=>{}))?.catch(()=>{})}
 // Recorded meow for car-to-car bumps: full volume next to you, fading out 70 m away
