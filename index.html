@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Jjaemu Racing 째무 레이싱</title>
 <meta name="claude:search" content="A 3D kart-style racing game starring Jjaemu, a ginger cat papercraft car. Steer, jump and race three laps against rivals around a cherry blossom lake. Playable in English or Korean.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="style.css?v=6"></head><body class="menu">
+<link rel="stylesheet" href="style.css?v=7"></head><body class="menu">
 <div id="blur"></div><canvas id="wind"></canvas>
 <div id="hud">
 <div class="hr"><span><span data-s="h_lap"></span> <b id="h-lap"></b></span><span><span data-s="h_pos"></span> <b id="h-pos"></b></span></div>
@@ -27,10 +27,11 @@
 <div id="msg"><h1><img id="logo" width="1448" height="483" alt="Jjaemu Racing"></h1>
 <p id="sub"></p><p id="best"></p><button id="go"></button>
 <div id="lang" role="group" aria-label="Language · 언어"><button data-lang="en" lang="en">English</button><button data-lang="ko" lang="ko">한국어</button></div>
-<div id="pausemenu"><h2 id="ptitle"></h2><button id="resume"></button><button id="restart"></button><button id="tracks"></button><button id="quit"></button></div>
+<div id="pausemenu"><h2 id="ptitle"></h2><button id="resume"></button><button id="aid"></button><button id="restart"></button><button id="tracks"></button><button id="quit"></button></div>
 <div id="picker"><h2 id="pickh"></h2><button id="car"></button><div id="maps"><button data-map="0"><canvas width="240" height="240"></canvas><b></b><small></small></button><button data-map="1"><canvas width="240" height="240"></canvas><b></b><small></small></button><button data-map="2"><canvas width="240" height="240"></canvas><b></b><small></small></button></div><button id="back"></button></div>
 <p id="credit"><span class="en">Unofficial </span><a href="https://www.instagram.com/jjaemu_" target="_blank" rel="noopener">@jjaemu_</a> <span class="en">fan game</span><span class="ko">비공식 팬 게임</span><br>
 <span class="en">Engine</span><span class="ko">엔진</span>: <a href="https://github.com/markeasting/engine-audio" target="_blank" rel="noopener">engine-audio</a> (<a href="LICENSE-engine-audio.txt" target="_blank" rel="noopener">MIT</a>) · <span class="en">Meow</span><span class="ko">야옹</span>: <a href="https://pixabay.com/users/sound_garage-47313534/?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=306184" target="_blank" rel="noopener">SOUND_GARAGE</a> / <a href="https://pixabay.com//?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=306184" target="_blank" rel="noopener">Pixabay</a></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="physics.js?v=6"></script>
-<script src="game.js?v=6"></script></body></html>
+<script src="racingline.js?v=7"></script>
+<script src="game.js?v=7"></script></body></html>

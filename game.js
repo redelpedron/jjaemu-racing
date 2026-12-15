@@ -44,6 +44,38 @@ const trunk=lam(0x7a4b2b),leaf=[0xffb7ce,0xffd3e0,0x3f8a54].map(c=>sh('vec4 p=mo
 let hills=[],pondC=[0,0],mid=[0,0],RB=400,RAD=[],roadMat;
 function H(x,z){let h=0;for(const[a,b,k,r]of hills)h+=k*Math.exp(-((x-a)**2+(z-b)**2)/(r*r));
 const s=Math.max(0,Math.min(1,(Math.hypot(x-pondC[0],z-pondC[1])-45)/60));return h*s*s*(3-2*s)}
+// Rails and racing line. buildTrack builds both with the track.
+const RL=W+1.7,RI=RL-.45; // rail centre and its inner face, metres from the centreline (the road is W wide each side)
+let showLine=true,LM,LV,LK=0;try{showLine=localStorage.jjaemuLine!=='0'}catch(e){} // the racing line is on unless switched off in the pause menu
+// Cushioned rails on cat-ear posts along both road edges. Where the road bends tighter than the rail offset (the hairpins) the inner
+// rail would fold back across the road, so a rail point is kept only if no part of the centreline is closer to it than RL.
+function buildRails(){
+const pos=[],col=[],ix=[],posts=[],cream=[1,.95,.86],ginger=[1,.6,.24],step=Math.max(1,Math.round(8*N/L)),RING=6,lim2=(RL-.1)**2;
+for(const s of[-1,1]){const o=[];
+for(let i=0;i<=N;i++){const j=i%N,t=path.getTangentAt(j/N),nx=t.z*s,nz=-t.x*s,x=P[j].x+nx*RL,z=P[j].z+nz*RL;
+let free=true;for(let q=0;q<N&&free;q++)free=(P[q].x-x)**2+(P[q].z-z)**2>=lim2;
+o.push({x,z,nx,nz,y:H(x,z)+.8,free,yaw:Math.atan2(t.x,t.z)})}
+// each stretch has its own ring of vertices, so the orange and cream stripes (3 m each) change colour sharply
+for(let i=0;i<N;i++){const a=o[i],b=o[i+1];if(!a.free||!b.free)continue;
+const c=(i*L/N/3|0)&1?cream:ginger,base=pos.length/3;
+for(const q of[a,b])for(let k=0;k<RING;k++){const r=k/RING*6.2832,u=Math.cos(r)*.45,w=Math.sin(r)*.4;pos.push(q.x+q.nx*u,q.y+w,q.z+q.nz*u);col.push(...c)}
+for(let k=0;k<RING;k++){const m=(k+1)%RING;ix.push(base+k,base+RING+k,base+m,base+m,base+RING+k,base+RING+m)}
+if(i%step==0)posts.push([a.x,a.z,a.yaw,H(a.x,a.z)])}}
+const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
+mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:2}));
+// a post every ~8 m with two little cat ears on top, splayed along the rail
+const ob=new T.Object3D,IP=new T.InstancedMesh(new T.CylinderGeometry(.28,.34,1.5,6),lam(0xfff1dc),posts.length),IE=new T.InstancedMesh(new T.ConeGeometry(.22,.5,3),lam(0xff993d),posts.length*2);
+ob.rotation.order='YXZ';
+posts.forEach(([x,z,yaw,h],i)=>{ob.rotation.set(0,yaw,0);ob.position.set(x,h+.75,z);ob.updateMatrix();IP.setMatrixAt(i,ob.matrix);
+for(const k of[-1,1]){ob.rotation.set(k*.3,yaw,0);ob.position.set(x+Math.sin(yaw)*.22*k,h+1.72,z+Math.cos(yaw)*.22*k);ob.updateMatrix();IE.setMatrixAt(i*2+(k+1)/2,ob.matrix)}});
+IP.frustumCulled=IE.frustumCulled=false;world.add(IP,IE)}
+// The racing line: a ribbon along the path from racingline.js, drawn over a doubled copy of the lap so the visible stretch can run past
+// the start line. Only a window just ahead of the car is drawn (setDrawRange); lineFx() colours it every frame.
+function buildLineMesh(){const ln=buildLine(P),v=[],ix=[];LV=ln.v;LK=Math.ceil(280*N/L);
+for(let s=0;s<=2*N;s++){const i=s%N,p=P[i],n=ln.n[i];for(const k of[-.9,.9]){const o=ln.e[i]+k,x=p.x+n[0]*o,z=p.z+n[1]*o;v.push(x,H(x,z)+.22,z)}}
+for(let s=0;s<2*N;s++){const a=2*s;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
+const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(v.length),3));g.setIndex(ix);
+LM=mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:2}));LM.frustumCulled=false;LM.visible=false}
 function buildTrack(m){map=m;const[px,pz]=pondC=MAPS[m].pond;
 if(world){world.traverse(o=>o.geometry?.dispose());S.remove(world)}
 world=new T.Group;S.add(world);
@@ -69,7 +101,7 @@ let blades=0;for(let k=0;k<10000;k++){const i=Math.random()*N|0,t=path.getTangen
 if(P.some(q=>(q.x-x)**2+(q.z-z)**2<(W+1.4)**2)||Math.hypot(x-px,z-pz)<43)continue;o.position.set(x,H(x,z),z);o.rotation.y=Math.random()*6.3;o.scale.setScalar(.6+Math.random()*.9);o.updateMatrix();grass.setMatrixAt(blades++,o.matrix)}
 grass.count=blades;grass.frustumCulled=false;world.add(grass);
 const sq=W/6;for(let i=-6;i<6;i++)mesh(new T.BoxGeometry(sq,.1,2),lam(i&1?0x222222:0xffffff),P[0].x+i*sq+sq/2,.12,P[0].z);
-}
+buildRails();buildLineMesh()}
 buildTrack(map);
 
 // Jjaemu car: side outline taken from the papercraft render (image pixels: x, top, bottom, half width)
@@ -98,13 +130,13 @@ done:(p,t)=>`Finished ${p}${['st','nd','rd','th'][p-1]} in ${t} seconds`},
 ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',pause:'일시정지',paused:'일시정지',resume:'계속하기',restart:'다시 시작',tracks:'코스 선택',quit:'메인 메뉴로',pick:'코스를 골라 주세요',back:'뒤로',maps:['캣닢 호수','냥이 귀 고개','생선 간식 길'],again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
 h_lap:'랩',h_pos:'순위',h_cur:'현재 랩',h_last:'직전 랩',h_best:'최고 랩',h_gear:'기어',h_thr:'스로틀',best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
 done:(p,t)=>`${p}위로 완주! 기록 ${t}초`}};
-Object.assign(STR.en,{oob:n=>`Out of bounds! Back to the track in ${n}`,cars:['Classic · RWD','Chonk · AWD','Kitten · FWD'],car:'Car',sky:['Sunny','Cloudy','Rain','Drying'],draft:'Slipstream'});
-Object.assign(STR.ko,{oob:n=>`트랙을 너무 벗어났어요! ${n}초 후 복귀`,cars:['클래식 · 후륜','뚱냥이 · 사륜','아깽이 · 전륜'],car:'차량',sky:['맑음','흐림','비','노면 마르는 중'],draft:'슬립스트림'});
+Object.assign(STR.en,{oob:n=>`Out of bounds! Back to the track in ${n}`,cars:['Classic · RWD','Chonk · AWD','Kitten · FWD'],car:'Car',sky:['Sunny','Cloudy','Rain','Drying'],draft:'Slipstream',aid:o=>`Racing line: ${o?'On':'Off'}`});
+Object.assign(STR.ko,{oob:n=>`트랙을 너무 벗어났어요! ${n}초 후 복귀`,cars:['클래식 · 후륜','뚱냥이 · 사륜','아깽이 · 전륜'],car:'차량',sky:['맑음','흐림','비','노면 마르는 중'],draft:'슬립스트림',aid:o=>`레이싱 라인: ${o?'켜짐':'꺼짐'}`});
 let lang,result=null; // result of the last race, kept so it can be re-worded when the language changes
 const best=(m=map)=>{try{return+localStorage['jjaemu2Best'+(m||'')]||0}catch(e){return 0}};
 function menu(){const s=STR[lang],bt=best();$('sub').textContent=result?s.done(result.place,result.time.toFixed(1)):s.sub;
 $('best').textContent=bt?s.maps[map]+' · '+s.best(bt.toFixed(1)):'';$('go').textContent=result?s.again:s.start;$('pickh').textContent=s.pick;$('car').textContent=`${s.car}: ${s.cars[carKind]}`;$('back').textContent=s.back;
-for(const k of['resume','restart','tracks','quit'])$(k).textContent=s[k];$('ptitle').textContent=s.paused;$('pause').setAttribute('aria-label',s.pause);
+for(const k of['resume','restart','tracks','quit'])$(k).textContent=s[k];$('aid').textContent=s.aid(showLine);$('ptitle').textContent=s.paused;$('pause').setAttribute('aria-label',s.pause);
 document.querySelectorAll('[data-map]').forEach((b,i)=>{const t=best(i);b.querySelector('b').textContent=s.maps[i];b.querySelector('small').textContent=t?s.best(t.toFixed(1)):''})}
 document.querySelectorAll('[data-map]').forEach((b,i)=>{const pts=curve(i).getSpacedPoints(120),f=fit(pts),r=trace(pts,f),g=b.querySelector('canvas').getContext('2d');
 g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=22;g.stroke(r);g.strokeStyle='#5d5a63';g.lineWidth=12;g.stroke(r);g.fillStyle='#ff8c1a';g.beginPath();g.arc(...f(pts[0]),16,0,7);g.fill()});
@@ -148,6 +180,7 @@ $('msg').classList.toggle('paused',!!v);$('msg').classList.remove('pick');$('msg
 if(AC)v?AC.suspend():AC.resume()}
 $('pause').onclick=()=>setPause(1);$('resume').onclick=()=>setPause(0);$('restart').onclick=()=>start(map);
 $('tracks').onclick=()=>$('msg').classList.add('pick');
+$('aid').onclick=()=>{showLine=!showLine;try{localStorage.jjaemuLine=showLine?1:0}catch(e){}$('aid').textContent=STR[lang].aid(showLine);lineFx()};
 $('quit').onclick=()=>{setPause(0);on=0;reset();menu();$('msg').style.display='flex';document.body.classList.add('menu')};
 // leaving fullscreen (Esc on desktop, Back on Android) pauses too
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)setPause(1)};
@@ -282,6 +315,34 @@ seeds.forEach((s,i)=>{s[1]=(s[1]-35*dt+25)%25;const x=C.position.x+s[0],y=C.posi
 function nearest(){let g=0,bd=1e9;P.forEach((q,i)=>{const d=(q.x-car.x)**2+(q.z-car.z)**2;if(d<bd){bd=d;g=i}});away=Math.sqrt(bd);return g}
 function respawn(){const t=path.getTangentAt(idx/N);Object.assign(car,newCar(carKind),{x:P[idx].x,z:P[idx].z,yaw:Math.atan2(t.x,t.z),tires:car.tires});spd=drift=boost=charge=oob=0;yaw=car.yaw;
 C.position.set(car.x-t.x*10,H(car.x,car.z)+6,car.z-t.z*10)}
+// <rail>
+// Rails: the road is everything within RI of the centreline, measured as a plain distance so it also holds round the hairpins, where the
+// road folds over itself. A hit pushes the car back out, bounces it a little, scrapes off speed in proportion to how square the hit was
+// and swings the nose along the rail. A drift and its charge are lost. A hit on a hairpin's inner side is fine too: the rail only exists
+// where the offset line really is the edge of the road, so the two inner rails of a hairpin meet in a point (see buildRails).
+const HIT_REST=.35,HIT_FRIC=.25; // bounce, and speed scraped off per unit of impact (tuned so a 20 degree hit at 180 km/h dips to ~140 and recovers)
+function rail(g,h){const p=P[g],dx=car.x-p.x,dz=car.z-p.z,d=Math.hypot(dx,dz);if(d<RI-3)return;
+const rx=dx/d,rz=dz/d,sn=Math.sin(car.yaw),cs=Math.cos(car.yaw),
+pen=d+1.15*Math.abs(rx*cs-rz*sn)+2.2*Math.abs(rx*sn+rz*cs)-RI; // how far the body reaches past the rail's face, along the line to the rail
+if(pen<=0)return;car.x-=rx*pen;car.z-=rz*pen;
+const vx=sn*car.u+cs*car.v,vz=cs*car.u-sn*car.v,vo=vx*rx+vz*rz; // vo: speed into the rail
+if(vo<=0)return;
+const tx=-rz,tz=rx;let vt=vx*tx+vz*tz;vt=Math.sign(vt)*Math.max(0,Math.abs(vt)-HIT_FRIC*(1+HIT_REST)*vo);
+const wx=-HIT_REST*vo*rx+vt*tx,wz=-HIT_REST*vo*rz+vt*tz,f=sn*tx+cs*tz<0?-1:1;
+let da=Math.atan2(f*tx,f*tz)-car.yaw;da-=Math.round(da/6.2832)*6.2832;car.yaw+=da*.8; // most of the way at once: a nose left pointing into the rail would make the car crab along it and scrub off speed
+const s2=Math.sin(car.yaw),c2=Math.cos(car.yaw);car.u=Math.max(0,wx*s2+wz*c2);car.v=wx*c2-wz*s2;car.r*=Math.max(0,1-10*h);
+if(vo>1)drift=charge=0}
+// </rail>
+// Racing line colour, redone every frame for the stretch just ahead. q is your speed against the line's safe speed there (which already
+// includes the braking distance before each corner, so red starts where you need to start slowing): green up to 90%, amber at the limit,
+// red from 110%. Checked against physics.js: at 100% the car holds the line with a few degrees of slip, at 110% it starts to slide.
+// A wet road lowers every limit by the same grip ratio the physics uses.
+const GC=[[.2,.9,.4],[1,.78,.15],[1,.18,.15]];
+function lineFx(){if(!LM)return;LM.visible=!!on&&showLine;if(!LM.visible)return;
+const g0=(idx+N-4)%N,sg=Math.sqrt(1-.32*met.wet),a=LM.geometry.attributes.color;LM.geometry.setDrawRange(g0*6,LK*6);
+for(let k=0;k<=LK;k++){const t=clamp01((spd/(LV[(g0+k)%N]*sg)-.9)/.2),j=t<.5?0:1,f=t<.5?t*2:t*2-1,o=(g0+k)*6;
+for(let m=0;m<3;m++)a.array[o+m]=a.array[o+3+m]=GC[j][m]+(GC[j+1][m]-GC[j][m])*f}
+a.needsUpdate=true}
 function drive(dt){const g=nearest(),t=path.getTangentAt(g/N),nx=t.z,nz=-t.x,e=(car.x-P[g].x)*nx+(car.z-P[g].z)*nz,off=away>W+1;
 const steer=(key.a?1:0)-(key.d?1:0),run=count<=0&&!oob;
 if(key[' ']&&y==0&&run&&!drift){vy=11;hop=1;meow()}vy-=28*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0;
@@ -296,7 +357,7 @@ slope:(H(x+s,z+c)-H(x-s,z-c))/2,side:(H(x+c,z-s)-H(x-c,z+s))/2,
 surf:w=>{const X=w<2?1.3:-1.5,Y=w&1?-1:1,wx=s*X+c*Y,wz=c*X-s*Y,a=Math.abs(e+wx*nx+wz*nz);
 return a<W-1?{mu:1-.32*met.wet,drag:0,bump:0}:a<W+1.2?{mu:.92-.45*met.wet,drag:0,bump:.02*Math.sin((x+z)*4+w)}:{mu:.6-.2*met.wet,drag:22,bump:.02*Math.sin(x*1.7+w)*Math.sin(z*2.3)}}},h);
 const cap=Math.max(10,18-(away-W-1)*.6);if(off&&car.u>cap)car.u=Math.max(cap,car.u-45*h);
-car.u=Math.min(boost?64:Math.max(56,car.u-20*h),car.u)}
+rail(g,h);car.u=Math.min(boost?64:Math.max(56,car.u-20*h),car.u)}
 const dx=car.x-mid[0],dz=car.z-mid[1],d=Math.hypot(dx,dz);
 if(d>RB){car.x=mid[0]+dx/d*RB;car.z=mid[1]+dz/d*RB;car.u=car.v=car.r=drift=boost=0;oob=5}}
 spd=car.u;yaw=car.yaw;gear=car.gear;
@@ -322,7 +383,7 @@ if(on&&lap>=LAPS){on=drift=boost=oob=0;try{if(!bt||time<bt)localStorage['jjaemu2
 const td=path.getTangentAt(idx/N),back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
 const wm=!on||oob?'':back?tx.wrong:away>W+1?tx.off:'';
 $('warn').textContent=wm;$('warn').style.display=wm?'block':'none';
-showSparks();minimap();U.value=now/1000;sky.position.copy(C.position);
+lineFx();showSparks();minimap();U.value=now/1000;sky.position.copy(C.position);
 const vh=yaw+Math.atan2(car.v,Math.max(car.u,4)),cx=me.position.x-Math.sin(vh)*10,cz=me.position.z-Math.cos(vh)*10;
 C.position.lerp(V(cx,Math.max(H(me.position.x,me.position.z)+5+y*.5,H(cx,cz)+2.5),cz),1-Math.exp(-8*dt));C.lookAt(me.position.x,me.position.y+1.8-y*.5,me.position.z);
 weatherFx(dt);R.render(S,C)}

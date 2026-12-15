@@ -75,6 +75,7 @@ html:lang(ko) #hud,html:lang(ko) #spd{letter-spacing:0}
 #msg.paused>*{display:none}#msg.paused:not(.pick)>#pausemenu{display:flex}
 #pausemenu h2{margin:0}
 #pausemenu button{position:static;width:min(240px,70vw);height:auto;padding:9px;border-width:2px;border-radius:99px;font:700 16px system-ui;box-shadow:0 4px 0 #3a2010}
+@media (max-height:460px){#pausemenu{gap:6px}#pausemenu button{padding:6px}}
 /* mouse-driven screens have no orientation to flip; !important beats the inline display set on Start */
 @media (hover:hover) and (pointer:fine){#rot{display:none!important}}
 /* speed rush: above the 3D view, under the HUD and controls; the centre stays sharp */

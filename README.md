@@ -38,17 +38,24 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 - 5-speed automatic gearbox and engine sound
 - Motorsport-style telemetry HUD: speed, gear, RPM (the bar turns red at the rev limiter), a throttle bar, lap and position, and lap times (current, last and best)
 - Minimap showing all four racers
-- Warnings for going off track or the wrong way
-- Leaving the road slows you down, more the further out you go
+- Warning for going the wrong way
+- Cat-ear rails (orange and cream cushions) run along both road edges, so there is nothing to cut across or crash into beyond them. Rubbing a rail scrapes off speed, more the squarer you hit it, and cancels a drift. The kerb just inside the rail has less grip
+- Racing line (switch it on or off in the pause menu; on by default): a ribbon along a smooth out-in-out path that is green while your speed is safe for what is ahead, amber at the limit and red where you need to brake or lift. The red starts at your braking point and fades as you slow down. It reads the weather too: the limits drop on a wet road
 - Racers bump into each other with a meow: you and the rivals, and rivals into each other (quieter the further away they are)
 - Your best race time and best lap are saved in your browser, per track
 - Swaying grass, blossom trees, a rippling pond, mountains and a sunny sky
 
-Trees don't have collision yet.
+The trees stand behind the rails, so they need no collision of their own.
 
 ## Driving model (simplified)
 
-`physics.js` runs at 240 Hz: per-wheel tyre grip, slip, temperature and wear; sprung body with bump/rebound damping and anti-roll bars; weight transfer; downforce and drag tables shaped after typical CFD trends (not a CFD run of this car), including slipstream; torque curve, 5-speed gearbox and limited-slip differential. Pick RWD, AWD or FWD on the track screen. Weather changes during the race and affects grip. Drive out to the mountains and you stop, then return to the track after 5 seconds.
+`physics.js` runs at 240 Hz: per-wheel tyre grip, slip, temperature and wear; sprung body with bump/rebound damping and anti-roll bars; weight transfer; downforce and drag tables shaped after typical CFD trends (not a CFD run of this car), including slipstream; torque curve, 5-speed gearbox and limited-slip differential. Pick RWD, AWD or FWD on the track screen. Weather changes during the race and affects grip.
+
+## Racing line (how it works)
+
+`racingline.js` turns the track's centreline into a path and a safe speed for every point along it. The path is found by nudging control points sideways (coarse to fine) to cut the estimated lap time, within 11.5 m of the centre and never tighter than an 8 m radius, so a hairpin makes it swing wide. The safe speed comes from the path's own radius at 17 m/s² of cornering, then braking is worked backwards from every corner at 14 m/s². Those two numbers are set a little under what `physics.js` manages (about 19 and 20), which I measured by running the car model on circles and in a straight-line stop. In a test with the real physics and a pursuit bot, driving at the line's speed held it with 5-8° of slip on all three tracks and all three cars; 10% faster started to slide.
+
+The colour is your speed against that safe speed: green up to 90%, amber at 100%, red from 110%. Treat it as a guide to braking points and corner speed; it is an estimate, not a perfect lap.
 
 ## Languages
 
@@ -56,12 +63,13 @@ English and Korean (한국어). The game starts in Korean if your browser is set
 
 ## Run it yourself
 
-The game is `index.html`, `style.css` and `game.js`, with the logos, button art and sounds in the `assets` folder. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the sound files.
+The game is `index.html`, `style.css`, `racingline.js` and `game.js`, with the logos, button art and sounds in the `assets` folder. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the sound files.
 
 ```
 index.html   the page
 style.css    how it looks
 physics.js   car and weather model
+racingline.js  racing line and safe speeds (pure maths)
 game.js      how it plays
 README.md
 LICENSE-engine-audio.txt
@@ -72,7 +80,7 @@ assets/
 
 To host it with GitHub Pages:
 
-1. Put `index.html`, `style.css`, `physics.js`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
+1. Put `index.html`, `style.css`, `physics.js`, `racingline.js`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 
