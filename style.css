@@ -36,6 +36,7 @@ button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent ce
 #lang button[aria-pressed=true]{background:#fff;color:#6b3f21;text-shadow:none}
 #msg button:focus-visible{outline:3px solid #ffd166;outline-offset:5px}
 #msg #credit{max-width:none;margin:12px 0 0;font-size:11px;opacity:.85}#credit a{color:inherit}
+.en:lang(ko),.ko:lang(en){display:none}
 @media (max-height:460px){#msg{padding-top:8px;padding-bottom:8px}#logo{max-height:32vh}#msg p{max-width:none}#msg #sub{margin:4px 0 0;font-size:14px}#go{margin:8px 0 10px;padding:7px 32px;font-size:19px}#msg #credit{margin-top:6px}}
 /* race controls stay out of the way while the title screen is up */
 .menu #hud,.menu #spd,.menu #map,.menu button[data-k],.menu #rot{visibility:hidden}

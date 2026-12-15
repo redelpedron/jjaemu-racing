@@ -116,9 +116,6 @@ set('off_high',lift*high,pitch('off_high'));set('off_low',lift*low,pitch('off_lo
 set('limiter',clamp01((revs-8184)/716));
 set('tranny_on',gas*whine,revs*ratio*.05-100);set('tranny_off',lift*whine,revs*ratio*.035-800)}
 document.addEventListener('visibilitychange',()=>AC&&(document.hidden?AC.suspend():AC.resume())); // silent in the background
-$('creditsbtn').onclick=()=>$('credits').showModal();
-// close on the button, or on a tap outside the box
-$('credits').onclick=e=>{if(e.target===$('credits')||e.target.closest('#close'))$('credits').close()};
 function sound(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext);gn=AC.createGain();gn.gain.value=0;gn.connect(AC.destination);loadEngine();
 meowFile.then(d=>d&&AC.decodeAudioData(d,b=>meowBuf=b,()=>{}))?.catch(()=>{})}
 // Recorded meow for car-to-car bumps: full volume next to you, fading out 70 m away
