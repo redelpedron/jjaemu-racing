@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="jjaemu-racing-logo.webp" alt="Jjaemu Racing" width="100%">
+  <img src="logo-en.webp" alt="Jjaemu Racing" width="100%">
 </p>
 
 # 째무 레이싱 (Jjaemu Racing) 🐈
@@ -43,11 +43,11 @@ English and Korean (한국어). The game starts in Korean if your browser is set
 
 ## Run it yourself
 
-The game is in `index.html`, with the title logo and bump meow as separate files beside it. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the bump meow.
+The game is in `index.html`, with the logos, button art and bump meow as separate files beside it. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the bump meow.
 
 To host it with GitHub Pages:
 
-1. Put `index.html`, `jjaemu-racing-logo.webp` and `sound_garage-cat-meow-8-fx-306184.mp3` in the top level of a public repository.
+1. Put `index.html`, the `logo-*.webp` and `btn-*.webp` images and `sound_garage-cat-meow-8-fx-306184.mp3` in the top level of a public repository.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 

@@ -5,10 +5,21 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd3f0;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}div,button{position:fixed}
 /* 4 drive buttons + gaps must fit a 320px-wide portrait screen */
-:root{--s:min(74px,17vw)}
+:root{--s:min(84px,23vw,19vh)} /* height of an A/D key; every control scales from it */
 button{width:var(--s);height:var(--s);border-radius:50%;border:3px solid #fff;background:#6b3f2199;color:#fff;font:700 20px system-ui;touch-action:none}
-button:active{background:#e8913d}
-.b{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+button[data-k]{outline:0} /* driven by WASD/Space, so a focus box around the art only gets in the way */
+/* Physical press feel: raised when idle, sinks while held (.down), springs back on release */
+button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent center/100% 100% no-repeat;-webkit-tap-highlight-color:transparent}
+.key{width:calc(var(--s)*1.154);height:var(--s);bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.key::after{content:'';position:absolute;inset:0;background:var(--cap) center/100% 100%;transform:translateY(-3px);filter:drop-shadow(0 4px 1px #4a1c00cc)}
+.v{width:calc(var(--s)*1.057);height:calc(var(--s)*.846);right:10px}
+#jump,#rot{background-image:var(--img);transform:translateY(-3px);filter:drop-shadow(0 6px 3px #0007)}
+.key::after,#jump,#rot,#msg button{transition:transform .2s cubic-bezier(.3,1.9,.5,1),filter .2s,box-shadow .2s}
+.key.down::after{transform:translateY(2px) scale(.94);filter:drop-shadow(0 1px 0 #4a1c00cc) brightness(.9)}
+#jump.down,#rot.down{transform:translateY(2px) scale(.94);filter:drop-shadow(0 1px 1px #0009) brightness(.9)}
+.key.down::after,#jump.down,#rot.down,#msg button.down,#msg button:active{transition:transform .11s ease-out,filter .11s,box-shadow .11s}
+#jump{--img:url(btn-jump-en.webp);width:calc(var(--s)*1.707);height:calc(var(--s)*1.14);right:4px;bottom:calc(24px + var(--s)*1.692 + env(safe-area-inset-bottom,0px))}
+#jump:lang(ko){--img:url(btn-jump-ko.webp)}
 #hud{top:calc(10px + env(safe-area-inset-top,0px));left:16px;font:700 18px system-ui;text-shadow:0 2px 3px #0008;white-space:pre}
 #spd{top:calc(10px + env(safe-area-inset-top,0px));right:16px;text-align:right;text-shadow:0 2px 3px #0008}
 #v{font-size:44px;font-weight:800}#bar{position:static;height:8px;background:#ffd166;margin-left:auto}
@@ -16,29 +27,35 @@ button:active{background:#e8913d}
 #msg{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));word-break:keep-all;text-shadow:0 2px 3px #000a}
 #msg h1{margin:0;width:100%;display:flex;justify-content:center}
 #logo{width:auto;height:auto;max-width:min(100%,620px);max-height:42vh;filter:drop-shadow(0 8px 14px #0007)}
-#name{display:none;margin:6px 0 0;font:800 24px system-ui}:lang(ko) #name{display:block}
+
 #msg p{max-width:34ch;line-height:1.4;text-wrap:balance}#sub{margin:12px 0 4px;font-weight:600}#best{margin:0;font-size:14px}
 /* the logo's sticker edge: white ring, then black */
-#go{position:static;width:auto;height:auto;margin:12px 0 14px;padding:11px 38px;border-radius:14px;background:linear-gradient(#ffb515,#f25c05);box-shadow:0 0 0 3px #1b0d05,0 6px 14px #0006;font:italic 800 22px system-ui;text-shadow:0 2px 0 #7a2c00}
+#go{position:static;width:auto;height:auto;margin:12px 0 14px;padding:11px 38px;border-radius:14px;background:linear-gradient(#ffb515,#f25c05);box-shadow:0 0 0 3px #1b0d05,0 5px 0 3px #8a3300,0 10px 14px #0006;font:italic 800 22px system-ui;text-shadow:0 2px 0 #7a2c00}
 #lang{position:static;display:flex;gap:8px}
 #lang button{position:static;width:auto;height:auto;min-width:88px;padding:6px 14px;border-width:2px;border-radius:99px;font:700 15px system-ui}
+#lang button{box-shadow:0 4px 0 #3a2010}
+#msg button.down,#msg button:active{transform:translateY(3px) scale(.97)}
+#go.down,#go:active{box-shadow:0 0 0 3px #1b0d05,0 1px 0 3px #8a3300,0 3px 6px #0006}
+#lang button.down,#lang button:active{box-shadow:0 1px 0 #3a2010}
 #lang button[aria-pressed=true]{background:#fff;color:#6b3f21;text-shadow:none}
 #msg button:focus-visible{outline:3px solid #ffd166;outline-offset:5px}
 #msg #credit{max-width:none;margin:12px 0 0;font-size:11px;opacity:.85}#credit a{color:inherit}
-@media (max-height:460px){#msg{padding-top:8px;padding-bottom:8px}#logo{max-height:32vh}#name{margin:0;font-size:17px}#msg p{max-width:none}#msg #sub{margin:4px 0 0;font-size:14px}#go{margin:8px 0 10px;padding:7px 32px;font-size:19px}#msg #credit{margin-top:6px}}
+@media (max-height:460px){#msg{padding-top:8px;padding-bottom:8px}#logo{max-height:32vh}#msg p{max-width:none}#msg #sub{margin:4px 0 0;font-size:14px}#go{margin:8px 0 10px;padding:7px 32px;font-size:19px}#msg #credit{margin-top:6px}}
 /* race controls stay out of the way while the title screen is up */
 .menu #hud,.menu #spd,.menu #map,.menu button[data-k],.menu #rot{visibility:hidden}
 #warn{display:none;top:30%;left:50%;transform:translateX(-50%);background:#c0392bdd;padding:10px 18px;border-radius:12px;font:800 20px system-ui;white-space:nowrap;pointer-events:none}
 #map{position:fixed;left:10px;top:calc(84px + env(safe-area-inset-top,0px));width:120px;height:120px;pointer-events:none}
-#rot{display:none;top:calc(118px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;font-size:22px}
+#rot{--img:url(btn-rotate.webp);display:none;top:calc(10px + env(safe-area-inset-top,0px));left:50%;margin-left:-30px;width:60px;height:44px;background-size:contain}
 </style></head><body class="menu">
 <div id="hud"></div><canvas id="map" width="240" height="240"></canvas><div id="warn"></div><div id="spd"><span id="v">0</span> km/h<br><span id="g"></span><div id="bar"></div></div>
-<button class="b" data-k="a" style="left:16px">A ◀</button><button class="b" data-k="d" style="left:calc(var(--s) + 30px)">D ▶</button>
-<button class="b" data-k="w" style="right:16px">W ▲</button><button class="b" data-k="s" style="right:calc(var(--s) + 30px)">S ▼</button>
-<button id="jump" data-k=" " style="right:16px;bottom:calc(var(--s) + 32px + env(safe-area-inset-bottom,0px))">Jump</button>
-<button id="rot" title="Flip orientation">🔄</button>
-<div id="msg"><h1><img id="logo" src="jjaemu-racing-logo.webp" width="1989" height="790" alt="Jjaemu Racing"></h1>
-<p id="name">째무 레이싱</p><p id="sub"></p><p id="best"></p><button id="go"></button>
+<button class="key" data-k="a" aria-label="A" style="left:10px;background-image:url(btn-a-base.webp);--cap:url(btn-a-cap.webp)"></button>
+<button class="key" data-k="d" aria-label="D" style="left:calc(10px + var(--s)*1.154);background-image:url(btn-d-base.webp);--cap:url(btn-d-cap.webp)"></button>
+<button class="key v" data-k="w" aria-label="W" style="bottom:calc(14px + var(--s)*.846 + env(safe-area-inset-bottom,0px));background-image:url(btn-w-base.webp);--cap:url(btn-w-cap.webp)"></button>
+<button class="key v" data-k="s" aria-label="S" style="background-image:url(btn-s-base.webp);--cap:url(btn-s-cap.webp)"></button>
+<button id="jump" data-k=" "></button>
+<button id="rot" title="Flip orientation"></button>
+<div id="msg"><h1><img id="logo" width="1448" height="483" alt="Jjaemu Racing"></h1>
+<p id="sub"></p><p id="best"></p><button id="go"></button>
 <div id="lang" role="group" aria-label="Language · 언어"><button data-lang="en" lang="en">English</button><button data-lang="ko" lang="ko">한국어</button></div>
 <p id="credit"><span id="sfx"></span> <a href="https://pixabay.com/users/sound_garage-47313534/?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=306184" target="_blank" rel="noopener">SOUND_GARAGE</a> · <a href="https://pixabay.com//?utm_source=link-attribution&amp;utm_medium=referral&amp;utm_campaign=music&amp;utm_content=306184" target="_blank" rel="noopener">Pixabay</a></p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -107,8 +124,8 @@ let lang,result=null; // result of the last race, kept so it can be re-worded wh
 const best=()=>{try{return+localStorage.jjaemuBest||0}catch(e){return 0}};
 function menu(){const s=STR[lang],bt=best();$('sub').textContent=result?s.done(result.place,result.time.toFixed(1)):s.sub;
 $('best').textContent=bt?s.best(bt.toFixed(1)):'';$('go').textContent=result?s.again:s.start}
-function setLang(l){lang=l;const s=STR[l];document.documentElement.lang=l;document.title=s.title;$('logo').alt=s.title;
-$('jump').textContent=s.jump;$('rot').title=s.flip;$('sfx').textContent=s.sfx;
+function setLang(l){lang=l;const s=STR[l];document.documentElement.lang=l;document.title=s.title;$('logo').alt=s.title;$('logo').src=`logo-${l}.webp`;
+$('jump').setAttribute('aria-label',s.jump);$('rot').title=s.flip;$('sfx').textContent=s.sfx;
 document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang==l));menu()}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);try{localStorage.jjaemuLang=lang}catch(e){}});
 let saved;try{saved=localStorage.jjaemuLang}catch(e){}
@@ -118,9 +135,15 @@ const me=cat(0xffffff),ai=[0xaaccff,0xffaacc,0xbbffaa].map((c,i)=>({m:cat(c),d:6
 const touching=new Set; // car pairs in contact, so rubbing side by side meows once
 const key={};let on=0,time=0,count=0,spd=0,yaw=0,y=0,vy=0,idx=0,lap=0,gear=1,away=0,kx=0,kz=0,land=0,AC,o1,o2,gn;
 // e.code names the physical key, so WASD still works when a Korean keyboard is in Hangul mode (e.key would be ㅈㅁㄴㅇ)
-const CODES={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' '},press=v=>e=>{key[CODES[e.code]||e.key.toLowerCase()]=v};
+const CODES={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' '},press=v=>e=>hold(CODES[e.code]||e.key.toLowerCase(),'kb'+e.code,v);
+// A control stays down while anything (finger, mouse or keyboard) is still holding it
+const held={},btns={};
+function hold(k,src,v){const h=held[k]??=new Set;v?h.add(src):h.delete(src);key[k]=h.size?1:0;btns[k]?.classList.toggle('down',h.size>0)}
+onblur=()=>{for(const k in held)for(const src of[...held[k]])hold(k,src,0)}; // no stuck keys after switching apps
 onkeydown=press(1);onkeyup=press(0);
-document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>key[k]=1;b.onpointerup=b.onpointercancel=b.onpointerleave=()=>key[k]=0});
+document.querySelectorAll('button').forEach(b=>{const k=b.dataset.k;if(k)btns[k]=b;
+const set=v=>e=>k?hold(k,e.pointerId,v):b.classList.toggle('down',!!v);
+b.addEventListener('pointerdown',set(1));for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,set(0))});
 function sound(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext);gn=AC.createGain();gn.gain.value=0;const f=AC.createBiquadFilter();f.frequency.value=700;f.connect(gn).connect(AC.destination);
 [o1,o2]=['sawtooth','square'].map(t=>{const o=AC.createOscillator();o.type=t;o.connect(f);o.start();return o});
 meowFile.then(d=>d&&AC.decodeAudioData(d,b=>meowBuf=b,()=>{}))?.catch(()=>{})}
