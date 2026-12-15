@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo-en.webp" alt="Jjaemu Racing" width="100%">
+  <img src="assets/images/logo-en.webp" alt="Jjaemu Racing" width="100%">
 </p>
 
 # 째무 레이싱 (Jjaemu Racing) 🐈
@@ -46,15 +46,28 @@ English and Korean (한국어). The game starts in Korean if your browser is set
 
 ## Run it yourself
 
-The game is in `index.html`, with the logos, button art and bump meow as separate files beside it. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the bump meow.
+The game is `index.html`, `style.css` and `game.js`, with the logos, button art and sounds in the `assets` folder. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the sound files.
+
+```
+index.html   the page
+style.css    how it looks
+game.js      how it plays
+README.md
+LICENSE-engine-audio.txt
+assets/
+  images/   logos and button art
+  audio/    engine loops and meow
+```
 
 To host it with GitHub Pages:
 
-1. Put `index.html`, the `logo-*.webp` and `btn-*.webp` images and `sound_garage-cat-meow-8-fx-306184.mp3` in the top level of a public repository.
+1. Put `index.html`, `style.css`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 
 ## Credits
+
+Engine sound (Ferrari 458 recordings and mixing) adapted from [markeasting/engine-audio](https://github.com/markeasting/engine-audio), MIT License, see `LICENSE-engine-audio.txt`.
 
 The car is a low-poly take on the **째무자동차 종이모형** (Jjaemu car papercraft) sheet, using its artwork as textures.
 
