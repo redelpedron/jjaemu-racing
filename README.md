@@ -31,6 +31,7 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 ## The race
 
 - Three tracks to pick from (Catnip Lake, Kitty Ears, Fishy Treat), each with its own best time
+- Wind streaks and an edge blur above 90% of top speed
 - Three laps against three rival Jjaemus
 - 5-speed automatic gearbox, speedometer, rev bar and engine sound
 - Minimap showing all four racers

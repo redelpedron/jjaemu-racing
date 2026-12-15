@@ -174,6 +174,19 @@ sound();reset();on=1;$('msg').style.display='none';document.body.classList.remov
 document.querySelectorAll('[data-map]').forEach((b,i)=>b.onclick=()=>start(i));
 const TOP=[0,14,24,34,45,56];reset();
 const mm=$('map').getContext('2d');
+// Speed rush: from 90% of top speed, wind streaks and a soft edge blur fade in
+const wc=$('wind'),wx=wc.getContext('2d'),streaks=Array.from({length:40},()=>({a:Math.random()*6.283,r:Math.random()}));
+let fx=0;
+function speedFx(dt){const min=TOP[5]*.9,goal=on&&spd>=min?.6+.4*clamp01((spd-min)/(TOP[5]-min)):0;
+fx=count>0?0:fx+(goal-fx)*Math.min(1,6*dt);
+const show=fx>.02;wc.style.visibility=$('blur').style.visibility=show?'visible':'hidden';if(!show)return;
+$('blur').style.opacity=fx;
+const w=wc.width=innerWidth,h=wc.height=innerHeight,m=Math.hypot(w,h)/2; // setting the size also clears
+wx.strokeStyle='#fff';wx.lineCap='round';
+for(const s of streaks){s.r+=dt*(1.4+fx);if(s.r>1){s.r%=1;s.a=Math.random()*6.283}
+const c=Math.cos(s.a),n=Math.sin(s.a),r0=m*(.3+.7*s.r),r1=r0+m*.2*fx;
+wx.globalAlpha=fx*.7*Math.sin(s.r*Math.PI);wx.lineWidth=1+2.5*s.r;
+wx.beginPath();wx.moveTo(w/2+c*r0,h/2+n*r0);wx.lineTo(w/2+c*r1,h/2+n*r1);wx.stroke()}}
 function minimap(){mm.clearRect(0,0,240,240);mm.strokeStyle='#fff';mm.lineWidth=13;mm.stroke(road);mm.strokeStyle='#5d5a63';mm.lineWidth=7;mm.stroke(road);mm.strokeStyle='#222';mm.lineWidth=3;
 const dot=(p,c,r)=>{mm.beginPath();mm.arc(...mp(p),r,0,7);mm.fillStyle=c;mm.fill();mm.stroke()};
 dot(P[0],'#fff',4);ai.forEach((a,i)=>dot(a.m.position,['#6aa8ff','#ff6fae','#6fdc5a'][i],8));dot(me.position,'#ff8c1a',11)}
@@ -215,7 +228,7 @@ if(away<=11){if(idx>N*.8&&g<N*.2)lap++;if(idx<N*.2&&g>N*.8)lap--;idx=g}
 while(gear<5&&spd>TOP[gear])gear++;while(gear>1&&spd<TOP[gear-1]-3)gear--;}
 stepAI(dt,on&&count<=0);let place=1;ai.forEach(a=>{a.m.position.set(a.px,0,a.pz);a.m.rotation.y=Math.atan2(a.t.x,a.t.z);if(a.d>(lap+idx/N)*L)place++});
 const rpm=Math.max(.15,Math.min(1,(spd-(TOP[gear-1]*.6))/(TOP[gear]-TOP[gear-1]*.6)));
-engineSound(dt);
+engineSound(dt);speedFx(dt);
 $('v').textContent=Math.round(spd*3.6);const tx=STR[lang];$('g').textContent=tx.gear(gear);$('bar').style.width=rpm*110+'px';
 const bt=best();
 $('hud').textContent=`${tx.lap(Math.max(1,Math.min(3,lap+1)))}   ${tx.place(place)}\n${tx.time(time.toFixed(1))}${bt?'   '+tx.best(bt.toFixed(1)):''}${on&&count>0?'\n'+tx.ready(Math.ceil(count)):''}`;
