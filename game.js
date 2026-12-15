@@ -6,14 +6,25 @@ const size=()=>{R.setSize(innerWidth,innerHeight);const a=C.aspect=innerWidth/in
 S.background=new T.Color(0x9fd3f0);S.fog=new T.Fog(0xcfe6ee,120,520);
 S.add(new T.HemisphereLight(0xffffff,0x88775f,1));
 const lam=c=>new T.MeshLambertMaterial({color:c,flatShading:true});
-function mesh(g,m,x=0,y=0,z=0,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
+let world;
+function mesh(g,m,x=0,y=0,z=0,p=world||S){const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
 
 // Track and scenery
-const path=new T.CatmullRomCurve3([[0,0],[0,120],[60,190],[150,160],[140,80],[200,10],[160,-90],[60,-70],[0,-110]].map(a=>V(a[0],0,a[1])),true);
-const N=500,P=path.getSpacedPoints(N).slice(0,N);
+// Tracks: each starts at 0,0 heading +z. pond = centre of the pond, kept clear of the road
+const MAPS=[
+{pond:[80,50],pts:[[0,0],[0,120],[60,190],[150,160],[140,80],[200,10],[160,-90],[60,-70],[0,-110]]},
+{pond:[95,30],pts:[[0,0],[0,60],[5,170],[60,120],[130,120],[185,170],[190,60],[180,-20],[140,-80],[95,-95],[45,-85],[0,-50]]},
+{pond:[75,50],pts:[[0,0],[0,80],[25,150],[75,190],[125,150],[150,80],[150,0],[105,-70],[150,-150],[75,-120],[0,-150],[40,-80],[0,-35]]}];
+const N=500,curve=m=>new T.CatmullRomCurve3(MAPS[m].pts.map(a=>V(a[0],0,a[1])),true);
+let map=0,path,P,L,mp,road;
+try{map=+localStorage.jjaemuMap||0}catch(e){}
+if(!MAPS[map])map=0;
+// map coordinates on a 240x240 canvas, used by the minimap and the track previews
+const fit=pts=>{const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z),x1=Math.max(...xs),z1=Math.max(...zs),w=x1-Math.min(...xs),d=z1-Math.min(...zs),K=200/Math.max(w,d);
+return p=>[(240-w*K)/2+(x1-p.x)*K,(240-d*K)/2+(z1-p.z)*K]};
+const trace=(pts,f)=>{const r=new Path2D;pts.forEach((p,i)=>r[i?'lineTo':'moveTo'](...f(p)));r.closePath();return r};
 function ribbon(w,y,color){const v=[],ix=[];for(let i=0;i<=N;i++){const t=path.getTangentAt(i/N%1),p=P[i%N];v.push(p.x+t.z*w,y,p.z-t.x*w,p.x-t.z*w,y,p.z+t.x*w);if(i<N){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();mesh(g,new T.MeshLambertMaterial({color,side:2}))}
-ribbon(11,.02,0xf4ead8);ribbon(10,.04,0x5d5a63);ribbon(.25,.06,0xffd166);
 // Shaders: p = world position, n = normal, h = height or radius; custom materials apply fog themselves
 const U={value:0},W='vec4 p=modelMatrix*vec4(position,1.);n=vec3(0,1,0);h=0.;';
 function sh(vs,fs,c){return new T.ShaderMaterial({side:2,uniforms:{t:U,c:{value:new T.Color(c)}},
@@ -21,19 +32,26 @@ vertexShader:'uniform float t;varying vec3 w,n;varying float d,h;void main(){'+v
 fragmentShader:'uniform float t;uniform vec3 c;varying vec3 w,n;varying float d,h;void main(){'+fs+'col=mix(col,vec3(.81,.9,.93),smoothstep(120.,520.,d));gl_FragColor=vec4(col,1.);}'})}
 const sky=mesh(new T.SphereGeometry(700,24,12),sh(W+'n=position;','vec3 u=normalize(n);vec3 col=mix(vec3(.81,.9,.93),vec3(.33,.62,.9),smoothstep(0.,.5,u.y));float s=max(dot(u,normalize(vec3(.3,.25,.9))),0.);col+=vec3(1.,.85,.6)*(pow(s,600.)+pow(s,20.)*.35);gl_FragColor=vec4(col,1.);return;',0));
 mesh(new T.PlaneGeometry(2000,2000),sh(W,'float a=sin(w.x*.11+sin(w.z*.07)*3.)*sin(w.z*.13+sin(w.x*.05)*2.);float g=fract(sin(dot(floor(w.xz*2.),vec2(12.99,78.23)))*43758.5);vec3 col=mix(c,c*vec3(1.25,1.15,.8),a*.5+.5)*(1.+(g-.5)*.14*(1.-smoothstep(20.,90.,d))+.06*sin(w.x*.3+w.z*.2-t*2.));',0x72ad4e)).rotation.x=-Math.PI/2;
-mesh(new T.RingGeometry(37.5,42,48),lam(0xe6d3a3),80,.015,50).rotation.x=-Math.PI/2;
-mesh(new T.CircleGeometry(38,48),sh(W+'p.y+=.03;h=length(position.xy)/38.;','float r=sin(w.x*.45+t*1.7)+sin(w.z*.6-t*1.3)+sin((w.x+w.z)*.3+t)+sin(length(w.xz-vec2(80.,50.))*.9-t*2.5);float e=pow(1.-max(normalize(cameraPosition-w).y,0.),3.);vec3 col=mix(c,vec3(.75,.9,1.),e*.8+r*.05);col+=smoothstep(2.4,3.3,r)*.5;col=mix(col,vec3(1.),smoothstep(.93,.98,h+.012*r));',0x2f8fc4),80,.01,50).rotation.x=-Math.PI/2;
 for(let i=0;i<22;i++){const a=i/22*6.283,h=60+i*37%55,x=70+Math.cos(a)*380,z=40+Math.sin(a)*380;
 mesh(new T.ConeGeometry(75,h,6),lam(0x6f8fa6),x,h/2,z);mesh(new T.ConeGeometry(75*.28,h*.28,6),lam(0xffffff),x,h*.865,z)}
 const trunk=lam(0x7a4b2b),leaf=[0xffb7ce,0xffd3e0,0x3f8a54].map(c=>sh('vec4 p=modelMatrix*vec4(position,1.);n=normal;h=position.y;p.x+=sin(t*1.6+p.x*.3+p.z*.2)*.06*(h+2.8);p.y+=sin(t*3.+p.z+position.x*2.)*.08;','float l=max(dot(normalize(n),normalize(vec3(.5,.8,.3))),0.);vec3 col=c*(.62+.45*l+.06*h);col+=step(.92,fract(sin(dot(floor(w*3.),vec3(12.9,78.2,37.7)))*43758.5))*.18*(1.-smoothstep(20.,80.,d));',c)),tg=new T.CylinderGeometry(.4,.6,4,5),bg=new T.IcosahedronGeometry(2.8,0);
+function buildTrack(m){map=m;const[px,pz]=MAPS[m].pond;
+if(world){world.traverse(o=>o.geometry?.dispose());S.remove(world)}
+world=new T.Group;S.add(world);
+path=curve(m);P=path.getSpacedPoints(N).slice(0,N);L=path.getLength();mp=fit(P);road=trace(P,mp);
+ribbon(11,.02,0xf4ead8);ribbon(10,.04,0x5d5a63);ribbon(.25,.06,0xffd166);
+mesh(new T.RingGeometry(37.5,42,48),lam(0xe6d3a3),px,.015,pz).rotation.x=-Math.PI/2;
+mesh(new T.CircleGeometry(38,48),sh(W+'p.y+=.03;h=length(position.xy)/38.;','float r=sin(w.x*.45+t*1.7)+sin(w.z*.6-t*1.3)+sin((w.x+w.z)*.3+t)+sin(length(w.xz-vec2('+px+'.,'+pz+'.))*.9-t*2.5);float e=pow(1.-max(normalize(cameraPosition-w).y,0.),3.);vec3 col=mix(c,vec3(.75,.9,1.),e*.8+r*.05);col+=smoothstep(2.4,3.3,r)*.5;col=mix(col,vec3(1.),smoothstep(.93,.98,h+.012*r));',0x2f8fc4),px,.01,pz).rotation.x=-Math.PI/2;
 for(let i=0;i<N;i+=5)for(const s of[-1,1]){const p=P[i],t=path.getTangentAt(i/N),d=(16+i*7%11)*s,x=p.x+t.z*d,z=p.z-t.x*d;
-if(P.some(q=>Math.hypot(q.x-x,q.z-z)<14)||Math.hypot(x-80,z-50)<40)continue;mesh(tg,trunk,x,2,z);mesh(bg,leaf[(i/5+s+1)%3],x,5,z)}
+if(P.some(q=>Math.hypot(q.x-x,q.z-z)<14)||Math.hypot(x-px,z-pz)<40)continue;mesh(tg,trunk,x,2,z);mesh(bg,leaf[(i/5+s+1)%3],x,5,z)}
 const blade=new T.BufferGeometry;blade.setAttribute('position',new T.Float32BufferAttribute([-.14,0,0,.14,0,0,0,1,0],3));
 const grass=new T.InstancedMesh(blade,sh('vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);n=vec3(0,1,0);h=position.y;float s=sin(t*2.2+p.x*.25+p.z*.2)*.35*h*h;p.x+=s;p.z+=s*.5;','vec3 col=mix(c*.7,c*1.6,h);',0x5f9e3c),6000),o=new T.Object3D;
 let blades=0;for(let k=0;k<6000;k++){const i=Math.random()*N|0,t=path.getTangentAt(i/N),e=(11.5+Math.random()**2*22)*(Math.random()<.5?-1:1),x=P[i].x+t.z*e,z=P[i].z-t.x*e;
-if(P.some(q=>(q.x-x)**2+(q.z-z)**2<128)||Math.hypot(x-80,z-50)<43)continue;o.position.set(x,0,z);o.rotation.y=Math.random()*6.3;o.scale.setScalar(.6+Math.random()*.9);o.updateMatrix();grass.setMatrixAt(blades++,o.matrix)}
-grass.count=blades;grass.frustumCulled=false;S.add(grass);
+if(P.some(q=>(q.x-x)**2+(q.z-z)**2<128)||Math.hypot(x-px,z-pz)<43)continue;o.position.set(x,0,z);o.rotation.y=Math.random()*6.3;o.scale.setScalar(.6+Math.random()*.9);o.updateMatrix();grass.setMatrixAt(blades++,o.matrix)}
+grass.count=blades;grass.frustumCulled=false;world.add(grass);
 for(let i=-4;i<4;i++)mesh(new T.BoxGeometry(2.5,.1,2),lam(i&1?0x222222:0xffffff),P[0].x+i*2.5+1.25,.08,P[0].z);
+}
+buildTrack(map);
 
 // Jjaemu car: side outline taken from the papercraft render (image pixels: x, top, bottom, half width)
 const tex={};for(const k in TEX)tex[k]=new T.TextureLoader().load(TEX[k]);
@@ -52,16 +70,20 @@ for(const x of[-1,1])for(const z of[-1.5,1.3]){const w=mesh(new T.CylinderGeomet
 S.add(car);return car}
 
 const STR={
-en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',again:'Race again',jump:'Jump',flip:'Flip orientation',
+en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',pause:'Pause',paused:'Paused',resume:'Resume',restart:'Restart race',tracks:'Select track',quit:'Quit to main menu',pick:'Pick a track',back:'Back',maps:['Catnip Lake','Kitty Ears','Fishy Treat'],again:'Race again',jump:'Jump',flip:'Flip orientation',
 gear:n=>'Gear '+n,lap:n=>`Lap ${n}/3`,place:n=>`Place ${n}/4`,time:t=>`Time ${t}s`,best:t=>`Best ${t}s`,ready:n=>`Get ready… ${n}`,wrong:'Wrong way! Turn around',off:'Off track!',
 done:(p,t)=>`Finished ${p}${['st','nd','rd','th'][p-1]} in ${t} seconds`},
-ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
+ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',pause:'일시정지',paused:'일시정지',resume:'계속하기',restart:'다시 시작',tracks:'코스 선택',quit:'메인 메뉴로',pick:'코스를 골라 주세요',back:'뒤로',maps:['캣닢 호수','냥이 귀 고개','생선 간식 길'],again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
 gear:n=>`${n}단`,lap:n=>`랩 ${n}/3`,place:n=>`순위 ${n}/4`,time:t=>`시간 ${t}초`,best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
 done:(p,t)=>`${p}위로 완주! 기록 ${t}초`}};
 let lang,result=null; // result of the last race, kept so it can be re-worded when the language changes
-const best=()=>{try{return+localStorage.jjaemuBest||0}catch(e){return 0}};
+const best=(m=map)=>{try{return+localStorage['jjaemuBest'+(m||'')]||0}catch(e){return 0}};
 function menu(){const s=STR[lang],bt=best();$('sub').textContent=result?s.done(result.place,result.time.toFixed(1)):s.sub;
-$('best').textContent=bt?s.best(bt.toFixed(1)):'';$('go').textContent=result?s.again:s.start}
+$('best').textContent=bt?s.maps[map]+' · '+s.best(bt.toFixed(1)):'';$('go').textContent=result?s.again:s.start;$('pickh').textContent=s.pick;$('back').textContent=s.back;
+for(const k of['resume','restart','tracks','quit'])$(k).textContent=s[k];$('ptitle').textContent=s.paused;$('pause').setAttribute('aria-label',s.pause);
+document.querySelectorAll('[data-map]').forEach((b,i)=>{const t=best(i);b.querySelector('b').textContent=s.maps[i];b.querySelector('small').textContent=t?s.best(t.toFixed(1)):''})}
+document.querySelectorAll('[data-map]').forEach((b,i)=>{const pts=curve(i).getSpacedPoints(120),f=fit(pts),r=trace(pts,f),g=b.querySelector('canvas').getContext('2d');
+g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=22;g.stroke(r);g.strokeStyle='#5d5a63';g.lineWidth=12;g.stroke(r);g.fillStyle='#ff8c1a';g.beginPath();g.arc(...f(pts[0]),16,0,7);g.fill()});
 function setLang(l){lang=l;const s=STR[l];document.documentElement.lang=l;document.title=s.title;$('logo').alt=s.title;$('logo').src=`assets/images/logo-${l}.webp`;
 $('jump').setAttribute('aria-label',s.jump);$('rot').title=s.flip;
 document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang==l));menu()}
@@ -71,7 +93,7 @@ setLang(STR[saved]?saved:navigator.language.startsWith('ko')?'ko':'en');
 
 const me=cat(0xffffff),ai=[0xaaccff,0xffaacc,0xbbffaa].map((c,i)=>({m:cat(c),d:6+i*5,v:36+i*3.5,hx:[-5,5,0][i]}));
 const touching=new Set; // car pairs in contact, so rubbing side by side meows once
-const key={};let on=0,time=0,count=0,spd=0,yaw=0,y=0,vy=0,idx=0,lap=0,gear=1,away=0,kx=0,kz=0,land=0,AC,gn;
+const key={};let paused=0,on=0,time=0,count=0,spd=0,yaw=0,y=0,vy=0,idx=0,lap=0,gear=1,away=0,kx=0,kz=0,land=0,AC,gn;
 // Drift: tap Jump while steering and land still holding that direction. Letting go cashes the charge in as a boost.
 let drift=0,charge=0,boost=0,hop=0,slip=0; // drift: 1 left, -1 right
 const tier=()=>charge>=1.6?2:charge>=.7?1:0;
@@ -91,7 +113,16 @@ const CODES={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' '},press=v=>e=>hold(COD
 const held={},btns={};
 function hold(k,src,v){const h=held[k]??=new Set;v?h.add(src):h.delete(src);key[k]=h.size?1:0;btns[k]?.classList.toggle('down',h.size>0)}
 onblur=()=>{for(const k in held)for(const src of[...held[k]])hold(k,src,0)}; // no stuck keys after switching apps
-onkeydown=press(1);onkeyup=press(0);
+onkeydown=e=>{if(e.code=='Escape'||e.code=='KeyP'){if(!e.repeat)setPause(!paused);return}press(1)(e)};onkeyup=press(0);
+// Pause freezes the race and its sound; the title overlay doubles as the pause menu
+function setPause(v){if(!on||!!v==!!paused)return;paused=v?1:0;if(v)onblur();
+$('msg').classList.toggle('paused',!!v);$('msg').classList.remove('pick');$('msg').style.display=v?'flex':'none';document.body.classList.toggle('menu',!!v);
+if(AC)v?AC.suspend():AC.resume()}
+$('pause').onclick=()=>setPause(1);$('resume').onclick=()=>setPause(0);$('restart').onclick=()=>start(map);
+$('tracks').onclick=()=>$('msg').classList.add('pick');
+$('quit').onclick=()=>{setPause(0);on=0;reset();menu();$('msg').style.display='flex';document.body.classList.add('menu')};
+// leaving fullscreen (Esc on desktop, Back on Android) pauses too
+document.onfullscreenchange=()=>{if(!document.fullscreenElement)setPause(1)};
 document.querySelectorAll('button').forEach(b=>{const k=b.dataset.k;if(k)btns[k]=b;
 const set=v=>e=>k?hold(k,e.pointerId,v):b.classList.toggle('down',!!v);
 b.addEventListener('pointerdown',set(1));for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,set(0))});
@@ -115,7 +146,7 @@ set('on_high',gas*high,pitch('on_high'));set('on_low',gas*low,pitch('on_low'));
 set('off_high',lift*high,pitch('off_high'));set('off_low',lift*low,pitch('off_low'));
 set('limiter',clamp01((revs-8184)/716));
 set('tranny_on',gas*whine,revs*ratio*.05-100);set('tranny_off',lift*whine,revs*ratio*.035-800)}
-document.addEventListener('visibilitychange',()=>AC&&(document.hidden?AC.suspend():AC.resume())); // silent in the background
+document.addEventListener('visibilitychange',()=>AC&&(document.hidden||paused?AC.suspend():AC.resume())); // silent in the background
 function sound(){if(AC)return AC.resume();AC=new(window.AudioContext||window.webkitAudioContext);gn=AC.createGain();gn.gain.value=0;gn.connect(AC.destination);loadEngine();
 meowFile.then(d=>d&&AC.decodeAudioData(d,b=>meowBuf=b,()=>{}))?.catch(()=>{})}
 // Recorded meow for car-to-car bumps: full volume next to you, fading out 70 m away
@@ -131,13 +162,18 @@ oncontextmenu=e=>e.preventDefault(); // long-pressing a drive button must not op
 // toggles portrait/landscape. Elsewhere (iOS, desktop) the button stays hidden and the phone's own rotation applies.
 const lockO=()=>screen.orientation?.lock?.(land?'landscape':'portrait');
 $('rot').onclick=()=>{land^=1;lockO()?.catch(()=>{})};
-$('go').onclick=()=>{
+$('go').onclick=()=>$('msg').classList.add('pick');
+$('back').onclick=()=>$('msg').classList.remove('pick');
+const start=m=>{
+setPause(0);
+if(m!==map)buildTrack(m);try{localStorage.jjaemuMap=m}catch(e){}
+$('msg').classList.remove('pick');
 // the browser only allows these from a tap; unsupported phones just stay as they are
 document.documentElement.requestFullscreen?.().then(()=>lockO()??Promise.reject()).then(()=>$('rot').style.display='block').catch(()=>{});
 sound();reset();on=1;$('msg').style.display='none';document.body.classList.remove('menu')};
-const L=path.getLength(),TOP=[0,14,24,34,45,56];reset();
-const mm=$('map').getContext('2d'),xs=P.map(p=>p.x),zs=P.map(p=>p.z),X1=Math.max(...xs),Z1=Math.max(...zs),K=216/Math.max(X1-Math.min(...xs),Z1-Math.min(...zs));
-const mp=p=>[12+(X1-p.x)*K,12+(Z1-p.z)*K],road=new Path2D;P.forEach((p,i)=>road[i?'lineTo':'moveTo'](...mp(p)));road.closePath();
+document.querySelectorAll('[data-map]').forEach((b,i)=>b.onclick=()=>start(i));
+const TOP=[0,14,24,34,45,56];reset();
+const mm=$('map').getContext('2d');
 function minimap(){mm.clearRect(0,0,240,240);mm.strokeStyle='#fff';mm.lineWidth=13;mm.stroke(road);mm.strokeStyle='#5d5a63';mm.lineWidth=7;mm.stroke(road);mm.strokeStyle='#222';mm.lineWidth=3;
 const dot=(p,c,r)=>{mm.beginPath();mm.arc(...mp(p),r,0,7);mm.fillStyle=c;mm.fill();mm.stroke()};
 dot(P[0],'#fff',4);ai.forEach((a,i)=>dot(a.m.position,['#6aa8ff','#ff6fae','#6fdc5a'][i],8));dot(me.position,'#ff8c1a',11)}
@@ -165,6 +201,7 @@ if(racing)ai.forEach(a=>{a.d+=a.s*dt;a.lv+=(a.hx-a.x)*6*dt;a.lv*=Math.exp(-4*dt)
 ai.forEach(frame);if(racing){bump();ai.forEach(frame)}}
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+if(paused){R.render(S,C);return}
 if(on){if(count>0)count-=dt;else time+=dt;const run=count<=0;
 // off the road, top speed eases from 18 m/s at the edge to 10 m/s deep in the grass; jumping doesn't dodge it
 const off=away>11;
@@ -182,7 +219,7 @@ engineSound(dt);
 $('v').textContent=Math.round(spd*3.6);const tx=STR[lang];$('g').textContent=tx.gear(gear);$('bar').style.width=rpm*110+'px';
 const bt=best();
 $('hud').textContent=`${tx.lap(Math.max(1,Math.min(3,lap+1)))}   ${tx.place(place)}\n${tx.time(time.toFixed(1))}${bt?'   '+tx.best(bt.toFixed(1)):''}${on&&count>0?'\n'+tx.ready(Math.ceil(count)):''}`;
-if(on&&lap>=3){on=drift=boost=0;try{if(!bt||time<bt)localStorage.jjaemuBest=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
+if(on&&lap>=3){on=drift=boost=0;try{if(!bt||time<bt)localStorage['jjaemuBest'+(map||'')]=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
 const td=path.getTangentAt(idx/N),back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
 const wm=!on?'':back?tx.wrong:away>11?tx.off:'';
 $('warn').textContent=wm;$('warn').style.display=wm?'block':'none';
