@@ -42,6 +42,8 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 - Cat-ear rails (orange and cream cushions) run along both road edges, so there is nothing to cut across or crash into beyond them. Rubbing a rail scrapes off speed, more the squarer you hit it, and cancels a drift. The kerb just inside the rail has less grip
 - Racing line (switch it on or off in the pause menu; on by default): a ribbon along a smooth out-in-out path that is green while your speed is safe for what is ahead, amber at the limit and red where you need to brake or lift. The red starts at your braking point and fades as you slow down. It reads the weather too: the limits drop on a wet road
 - Racers bump into each other with a meow: you and the rivals, and rivals into each other (quieter the further away they are)
+- A hard hit on a rail (more than about 22 km/h straight into it) gets a meow too, louder the harder the hit, at most one a second. Glancing scrapes stay silent
+- A loading screen with a progress bar covers the start: it preloads the logo, button art and engine and meow sounds, decodes the sounds, waits for the car textures and compiles the shaders, then fades out on a ready title screen. If something can't load (offline, no WebGL) it says so and offers a retry
 - Your best race time and best lap are saved in your browser, per track
 - Swaying grass, blossom trees, a rippling pond, mountains and a sunny sky
 
@@ -63,13 +65,14 @@ English and Korean (한국어). The game starts in Korean if your browser is set
 
 ## Run it yourself
 
-The game is `index.html`, `style.css`, `racingline.js` and `game.js`, with the logos, button art and sounds in the `assets` folder. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the sound files.
+The game is `index.html`, `style.css`, `loader.js`, `racingline.js` and `game.js`, with the logos, button art and sounds in the `assets` folder. It loads [three.js](https://threejs.org) r128 from a CDN, so you need an internet connection. Open it through a web server (such as GitHub Pages): opened straight from disk, the browser blocks the sound files.
 
 ```
 index.html   the page
 style.css    how it looks
 physics.js   car and weather model
 racingline.js  racing line and safe speeds (pure maths)
+loader.js    loading screen and preloading
 game.js      how it plays
 README.md
 LICENSE-engine-audio.txt
@@ -80,7 +83,7 @@ assets/
 
 To host it with GitHub Pages:
 
-1. Put `index.html`, `style.css`, `physics.js`, `racingline.js`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
+1. Put `index.html`, `style.css`, `physics.js`, `racingline.js`, `loader.js`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 
