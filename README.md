@@ -46,6 +46,10 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 
 Trees don't have collision yet.
 
+## Driving model (simplified)
+
+`physics.js` runs at 240 Hz: per-wheel tyre grip, slip, temperature and wear; sprung body with bump/rebound damping and anti-roll bars; weight transfer; downforce and drag tables shaped after typical CFD trends (not a CFD run of this car), including slipstream; torque curve, 5-speed gearbox and limited-slip differential. Pick RWD, AWD or FWD on the track screen. Weather changes during the race and affects grip. Drive out to the mountains and you stop, then return to the track after 5 seconds.
+
 ## Languages
 
 English and Korean (한국어). The game starts in Korean if your browser is set to Korean, otherwise in English. You can switch on the title screen, and your choice is saved in your browser. WASD also works while your keyboard is in Hangul mode.
@@ -57,6 +61,7 @@ The game is `index.html`, `style.css` and `game.js`, with the logos, button art 
 ```
 index.html   the page
 style.css    how it looks
+physics.js   car and weather model
 game.js      how it plays
 README.md
 LICENSE-engine-audio.txt
@@ -67,7 +72,7 @@ assets/
 
 To host it with GitHub Pages:
 
-1. Put `index.html`, `style.css`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
+1. Put `index.html`, `style.css`, `physics.js`, `game.js` and the whole `assets` folder in the top level of a public repository, along with `README.md` and `LICENSE-engine-audio.txt`.
 2. Go to **Settings → Pages**.
 3. Choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
 
