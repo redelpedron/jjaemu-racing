@@ -31,19 +31,24 @@ const nlo=lo.map(x=>-x);ease(hi,o.SLOPE);ease(nlo,o.SLOPE);for(let i=0;i<N;i++)l
 // centreline, coarse points first (so a whole bend can shift together) and finer ones after, this finds the usual out-in-out shape:
 // the widest arcs the road allows. (A single point alone can't improve a smooth curve, which is why a one-level version stays put.)
 let M=o.LEVELS[0][0],C=Math.ceil(N/M),c=new Float64Array(C);const cr=(p0,p1,p2,p3,u)=>p1+.5*u*(p2-p0+u*(2*p0-5*p1+4*p2-p3+u*(3*(p1-p2)+p3-p0)));
-const ds0=Math.hypot(px[1]-px[0],pz[1]-pz[0]),vcap=o.VMAX,tmp=new Float64Array(N);
+const ds0=Math.hypot(px[1]-px[0],pz[1]-pz[0]),win=4*Math.max(...o.LEVELS.map(l=>l[0]))+13,wx=new Float64Array(win),wz=new Float64Array(win);
 const lineAt=i=>{i=at(i);const f=i/M,j=Math.floor(f),u=f-j,x=cr(c[(j+C-1)%C],c[j%C],c[(j+1)%C],c[(j+2)%C],u);return Math.max(lo[i],Math.min(hi[i],x))};
-const cost=(j)=>{ // time over the stretch the control point j can move, plus the curvature stencil around it
-  const s0=j*M-2*M-6,s1=j*M+2*M+6,len=s1-s0+1;
-  for(let k=0;k<len;k++){const i=at(s0+k),x=lineAt(i);tmp[k]=x}
-  let T=0;for(let k=5;k<len-5;k++){const g=m=>{const i=at(s0+m);return[px[i]+nx[i]*tmp[m],pz[i]+nz[i]*tmp[m]]},a=g(k-5),b=g(k),d=g(k+5);
-    T+=ds0/Math.min(56,Math.sqrt(o.LAT*rad(a[0],a[1],b[0],b[1],d[0],d[1])))}
+// Estimated time over the stretch control point j can move, plus the curvature stencil around it. This is the hot loop (thousands of
+// calls), so it works on preallocated arrays with plain sqrt instead of allocating points and calling Math.hypot.
+const cost=j=>{const s0=j*M-2*M-6,len=4*M+13;
+  for(let k=0;k<len;k++){const i=at(s0+k),x=lineAt(i);wx[k]=px[i]+nx[i]*x;wz[k]=pz[i]+nz[i]*x}
+  let T=0;for(let k=5;k<len-5;k++){const abx=wx[k]-wx[k-5],abz=wz[k]-wz[k-5],bcx=wx[k+5]-wx[k],bcz=wz[k+5]-wz[k],acx=wx[k+5]-wx[k-5],acz=wz[k+5]-wz[k-5],
+    ar=Math.abs(abx*acz-abz*acx),R=ar<1e-6?1e5:Math.sqrt((abx*abx+abz*abz)*(bcx*bcx+bcz*bcz)*(acx*acx+acz*acz))/(2*ar);
+    T+=ds0/Math.min(56,Math.sqrt(o.LAT*R))}
   return T};
 for(let j=0;j<C;j++)c[j]=Math.max(lo[j*M%N],Math.min(hi[j*M%N],0));
 for(const[m,steps]of o.LEVELS){ // each level resamples the previous result onto its own, finer control points
   const prev=Float64Array.from({length:N},(_,i)=>lineAt(i));M=m;C=Math.ceil(N/M);c=new Float64Array(C);for(let j=0;j<C;j++)c[j]=prev[j*M%N];
-  for(const step of steps)for(let sweep=0;sweep<o.SWEEPS;sweep++)for(let j=0;j<C;j++)for(const d of[step,-step]){
-    const i=j*M%N,old=c[j],t0=cost(j);c[j]=Math.max(lo[i],Math.min(hi[i],old+d));if(c[j]===old)continue;if(cost(j)>=t0)c[j]=old}}
+  for(const step of steps)for(let sweep=0;sweep<o.SWEEPS;sweep++){let moved=false;
+    for(let j=0;j<C;j++){const i=j*M%N;let best=cost(j); // the cost of the current state, kept up to date instead of recomputed before every trial
+      for(const d of[step,-step]){const old=c[j];c[j]=Math.max(lo[i],Math.min(hi[i],old+d));if(c[j]===old)continue;
+        const t=cost(j);if(t<best){best=t;moved=true}else c[j]=old}}
+    if(!moved)break}} // a sweep that changes nothing means the next one wouldn't either
 // the finished line, with its sideways slope capped
 for(let i=0;i<N;i++)e[i]=lineAt(i);
 for(let k=0;k<2*N;k++){const i=at(k),j=at(k+1);e[j]=Math.max(e[i]-o.SLOPE,Math.min(e[i]+o.SLOPE,e[j]))}

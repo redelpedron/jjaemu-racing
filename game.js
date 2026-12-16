@@ -2,7 +2,8 @@ const TEX={"side": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDA
 window.loadStep?.(.1);const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(R.domElement);
 const S=new T.Scene,C=new T.PerspectiveCamera(65,1,1,900);
 // Portrait is the default, so widen the vertical FOV there to keep about 50 degrees of horizontal view (65 is plenty in landscape)
-const size=()=>{R.setSize(innerWidth,innerHeight);const a=C.aspect=innerWidth/innerHeight;C.fov=a<1?Math.min(100,Math.max(65,2*Math.atan(Math.tan(25*Math.PI/180)/a)*180/Math.PI)):65;C.updateProjectionMatrix()};onresize=size;size();
+let dirty=1; // a paused game redraws only when something changed (a resize, the racing line toggled)
+const size=()=>{R.setSize(innerWidth,innerHeight);const a=C.aspect=innerWidth/innerHeight;C.fov=a<1?Math.min(100,Math.max(65,2*Math.atan(Math.tan(25*Math.PI/180)/a)*180/Math.PI)):65;C.updateProjectionMatrix();dirty=1};onresize=size;size();
 S.background=new T.Color(0x9fd3f0);S.fog=new T.Fog(0xcfe6ee,120,520);
 S.add(new T.HemisphereLight(0xffffff,0x88775f,1));
 const lam=c=>new T.MeshLambertMaterial({color:c,flatShading:true});
@@ -19,17 +20,19 @@ const MAPS=[
 const HILLS=[[[.18,9,60],[.52,7,55],[.8,8,60]],[[.25,8,60],[.55,10,70],[.82,6,50]],[[.2,7,55],[.45,9,60],[.75,8,55]]];
 MAPS.forEach((m,i)=>{m.pts=m.pts.map(a=>[a[0]*1.7,a[1]*1.7]);m.pond=m.pond.map(a=>a*1.7);m.hills=HILLS[i]});
 const N=1000,W=15,curve=m=>new T.CatmullRomCurve3(MAPS[m].pts.map(a=>V(a[0],0,a[1])),true);
-let map=0,path,P,L,mp,road;
+let map=0,path,P,L,mp,road,TG,cells; // TG: the road's tangent at each of the N samples, cells: which samples lie in each 20 m square
 try{map=+localStorage.jjaemuMap||0}catch(e){}
 if(!MAPS[map])map=0;
 // map coordinates on a 240x240 canvas, used by the minimap and the track previews
 const fit=pts=>{const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z),x1=Math.max(...xs),z1=Math.max(...zs),w=x1-Math.min(...xs),d=z1-Math.min(...zs),K=200/Math.max(w,d);
 return p=>[(240-w*K)/2+(x1-p.x)*K,(240-d*K)/2+(z1-p.z)*K]};
+const roadImg=Object.assign(document.createElement('canvas'),{width:240,height:240});
 const trace=(pts,f)=>{const r=new Path2D;pts.forEach((p,i)=>r[i?'lineTo':'moveTo'](...f(p)));r.closePath();return r};
-// a strip that drapes over the terrain: several columns so it can't sink into a crest
-function ribbon(w,lift,color){const v=[],ix=[],C_=8;for(let i=0;i<=N;i++){const t=path.getTangentAt(i/N%1),p=P[i%N];
-for(let j=0;j<=C_;j++){const o=w*(1-2*j/C_),x=p.x+t.z*o,z=p.z-t.x*o;v.push(x,H(x,z)+lift,z)}
-if(i<N)for(let j=0;j<C_;j++){const a=i*(C_+1)+j,b=a+C_+1;ix.push(a,b,a+1,a+1,b,b+1)}}
+// a strip that drapes over the terrain: several columns so it can't sink into a crest (thin strips need only one segment across)
+function ribbon(w,lift,color,cols=8,offs=[0]){const v=[],ix=[];
+for(const off of offs){const base=v.length/3;for(let i=0;i<=N;i++){const t=TG[i%N],p=P[i%N];
+for(let j=0;j<=cols;j++){const o=off+w*(1-2*j/cols),x=p.x+t.z*o,z=p.z-t.x*o;v.push(x,H(x,z)+lift,z)}
+if(i<N)for(let j=0;j<cols;j++){const a=base+i*(cols+1)+j,b=a+cols+1;ix.push(a,b,a+1,a+1,b,b+1)}}}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();
 const m=new T.MeshLambertMaterial({color,side:2});mesh(g,m);return m}
 const U={value:0},FC={value:new T.Color(0xcfe6ee)},FN={value:new T.Vector2(150,750)},CL={value:0},W_='vec4 p=modelMatrix*vec4(position,1.);n=vec3(0,1,0);h=0.;';
@@ -39,21 +42,26 @@ fragmentShader:'uniform float t,cl;uniform vec3 c,fc;uniform vec2 fn;varying vec
 const sky=mesh(new T.SphereGeometry(700,24,12),sh(W_+'n=position;','vec3 u=normalize(n);vec3 col=mix(vec3(.81,.9,.93),vec3(.33,.62,.9),smoothstep(0.,.5,u.y));col=mix(col,fc,cl);float s=max(dot(u,normalize(vec3(.3,.25,.9))),0.);col+=vec3(1.,.85,.6)*(pow(s,600.)+pow(s,20.)*.35)*(1.-cl);gl_FragColor=vec4(col,1.);return;',0));
 sky.material.depthTest=sky.material.depthWrite=false;sky.renderOrder=-1;
 
-const trunk=lam(0x7a4b2b),leaf=[0xffb7ce,0xffd3e0,0x3f8a54].map(c=>sh('vec4 p=modelMatrix*vec4(position,1.);n=normal;h=position.y;p.x+=sin(t*1.6+p.x*.3+p.z*.2)*.06*(h+2.8);p.y+=sin(t*3.+p.z+position.x*2.)*.08;','float l=max(dot(normalize(n),normalize(vec3(.5,.8,.3))),0.);vec3 col=c*(.62+.45*l+.06*h);col+=step(.92,fract(sin(dot(floor(w*3.),vec3(12.9,78.2,37.7)))*43758.5))*.18*(1.-smoothstep(20.,80.,d));',c)),tg=new T.CylinderGeometry(.4,.6,4,5),bg=new T.IcosahedronGeometry(2.8,0);
+const trunk=lam(0x7a4b2b),leaf=[0xffb7ce,0xffd3e0,0x3f8a54].map(c=>sh('vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);n=normal;h=position.y;p.x+=sin(t*1.6+p.x*.3+p.z*.2)*.06*(h+2.8);p.y+=sin(t*3.+p.z+position.x*2.)*.08;','float l=max(dot(normalize(n),normalize(vec3(.5,.8,.3))),0.);vec3 col=c*(.62+.45*l+.06*h);col+=step(.92,fract(sin(dot(floor(w*3.),vec3(12.9,78.2,37.7)))*43758.5))*.18*(1.-smoothstep(20.,80.,d));',c)),tg=new T.CylinderGeometry(.4,.6,4,5),bg=new T.IcosahedronGeometry(2.8,0),KEEP=new Set([trunk,...leaf]); // KEEP: materials shared by every track, not disposed with one
 // terrain height: a few hills placed along the track, flattened around the pond
 let hills=[],pondC=[0,0],mid=[0,0],RB=400,RAD=[],roadMat;
-function H(x,z){let h=0;for(const[a,b,k,r]of hills)h+=k*Math.exp(-((x-a)**2+(z-b)**2)/(r*r));
-const s=Math.max(0,Math.min(1,(Math.hypot(x-pondC[0],z-pondC[1])-45)/60));return h*s*s*(3-2*s)}
+function H(x,z){let h=0;for(let i=0;i<hills.length;i++){const q=hills[i],dx=x-q[0],dz=z-q[1];h+=q[2]*Math.exp(-(dx*dx+dz*dz)/(q[3]*q[3]))}
+const dx=x-pondC[0],dz=z-pondC[1],s=Math.max(0,Math.min(1,(Math.sqrt(dx*dx+dz*dz)-45)/60));return h*s*s*(3-2*s)}
+// Which centreline samples sit in each 20 m square, so "is this spot within r (up to 20 m) of the road?" looks at 9 squares, not 1000 samples
+const cellKey=(a,b)=>(a+512)*1024+b+512;
+function indexRoad(){cells=new Map;P.forEach((p,i)=>{const k=cellKey(Math.floor(p.x/20),Math.floor(p.z/20));let l=cells.get(k);if(!l)cells.set(k,l=[]);l.push(i)})}
+function roadNear(x,z,r){const cx=Math.floor(x/20),cz=Math.floor(z/20),r2=r*r;
+for(let a=cx-1;a<=cx+1;a++)for(let b=cz-1;b<=cz+1;b++){const l=cells.get(cellKey(a,b));if(l)for(const i of l){const dx=P[i].x-x,dz=P[i].z-z;if(dx*dx+dz*dz<r2)return true}}return false}
 // Rails and racing line. buildTrack builds both with the track.
 const RL=W+1.7,RI=RL-.45; // rail centre and its inner face, metres from the centreline (the road is W wide each side)
 let showLine=true,LM,LV,LK=0;try{showLine=localStorage.jjaemuLine!=='0'}catch(e){} // the racing line is on unless switched off in the pause menu
 // Cushioned rails on cat-ear posts along both road edges. Where the road bends tighter than the rail offset (the hairpins) the inner
 // rail would fold back across the road, so a rail point is kept only if no part of the centreline is closer to it than RL.
 function buildRails(){
-const pos=[],col=[],ix=[],posts=[],cream=[1,.95,.86],ginger=[1,.6,.24],step=Math.max(1,Math.round(8*N/L)),RING=6,lim2=(RL-.1)**2;
+const pos=[],col=[],ix=[],posts=[],cream=[1,.95,.86],ginger=[1,.6,.24],step=Math.max(1,Math.round(8*N/L)),RING=6;
 for(const s of[-1,1]){const o=[];
-for(let i=0;i<=N;i++){const j=i%N,t=path.getTangentAt(j/N),nx=t.z*s,nz=-t.x*s,x=P[j].x+nx*RL,z=P[j].z+nz*RL;
-let free=true;for(let q=0;q<N&&free;q++)free=(P[q].x-x)**2+(P[q].z-z)**2>=lim2;
+for(let i=0;i<=N;i++){const j=i%N,t=TG[j],nx=t.z*s,nz=-t.x*s,x=P[j].x+nx*RL,z=P[j].z+nz*RL;
+const free=!roadNear(x,z,RL-.1);
 o.push({x,z,nx,nz,y:H(x,z)+.8,free,yaw:Math.atan2(t.x,t.z)})}
 // each stretch has its own ring of vertices, so the orange and cream stripes (3 m each) change colour sharply
 for(let i=0;i<N;i++){const a=o[i],b=o[i+1];if(!a.free||!b.free)continue;
@@ -71,36 +79,50 @@ for(const k of[-1,1]){ob.rotation.set(k*.3,yaw,0);ob.position.set(x+Math.sin(yaw
 IP.frustumCulled=IE.frustumCulled=false;world.add(IP,IE)}
 // The racing line: a ribbon along the path from racingline.js, drawn over a doubled copy of the lap so the visible stretch can run past
 // the start line. Only a window just ahead of the car is drawn (setDrawRange); lineFx() colours it every frame.
-function buildLineMesh(){const ln=buildLine(P),v=[],ix=[];LV=ln.v;LK=Math.ceil(280*N/L);
+const lineCache={}; // the solved line per track: it depends only on the track, so coming back to one costs nothing
+function buildLineMesh(){const ln=lineCache[map]??=buildLine(P),v=[],ix=[];LV=ln.v;LK=Math.ceil(280*N/L);
 for(let s=0;s<=2*N;s++){const i=s%N,p=P[i],n=ln.n[i];for(const k of[-.9,.9]){const o=ln.e[i]+k,x=p.x+n[0]*o,z=p.z+n[1]*o;v.push(x,H(x,z)+.22,z)}}
 for(let s=0;s<2*N;s++){const a=2*s;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(v.length),3));g.setIndex(ix);
 LM=mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:2}));LM.frustumCulled=false;LM.visible=false}
 function buildTrack(m){map=m;const[px,pz]=pondC=MAPS[m].pond;
-if(world){world.traverse(o=>o.geometry?.dispose());S.remove(world)}
+if(world){world.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of[].concat(o.material||[]))if(!KEEP.has(m))m.dispose()});S.remove(world)} // materials and instanced buffers too, or every track switch leaks them
 world=new T.Group;S.add(world);
-path=curve(m);path.arcLengthDivisions=2000;P=path.getSpacedPoints(N).slice(0,N);L=path.getLength();mp=fit(P);road=trace(P,mp);
+path=curve(m);path.arcLengthDivisions=2000;P=path.getSpacedPoints(N).slice(0,N);L=path.getLength();mp=fit(P);road=trace(P,mp);TG=P.map((_,i)=>path.getTangentAt(i/N));indexRoad();
+{const g=roadImg.getContext('2d');g.clearRect(0,0,240,240);g.strokeStyle='#fff';g.lineWidth=13;g.stroke(road);g.strokeStyle='#5d5a63';g.lineWidth=7;g.stroke(road)} // the minimap's road, drawn once per track
 hills=MAPS[m].hills.map(([u,k,r])=>[P[u*N|0].x,P[u*N|0].z,k,r]);
 const xs=P.map(p=>p.x),zs=P.map(p=>p.z);mid=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...zs)+Math.min(...zs))/2];
 RB=Math.max(...P.map(p=>Math.hypot(p.x-mid[0],p.z-mid[1])))+100;
 RAD=P.map((p,i)=>{const a=P[(i+N-6)%N],c=P[(i+6)%N],A=p.distanceTo(c),B=a.distanceTo(c),D=a.distanceTo(p),ar=Math.abs((p.x-a.x)*(c.z-a.z)-(p.z-a.z)*(c.x-a.x));return ar<1e-6?1e5:A*B*D/(2*ar)});
 const size=2*(RB+220),seg=Math.ceil(size/5),gg=new T.PlaneGeometry(size,size,seg,seg);gg.rotateX(-Math.PI/2);gg.translate(mid[0],0,mid[1]);
 const gp=gg.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,H(gp.getX(i),gp.getZ(i)));gg.computeVertexNormals();
+// cut to a circle out to the mountain ring's outer foot: nothing beyond it can be seen, and the square's corners were over a third of the triangles
+{const ti=gg.index.array,keep=[],lim=(RB+150)**2;for(let q=0;q<ti.length;q+=3){const a=ti[q],b=ti[q+1],c=ti[q+2],cx=(gp.getX(a)+gp.getX(b)+gp.getX(c))/3-mid[0],cz=(gp.getZ(a)+gp.getZ(b)+gp.getZ(c))/3-mid[1];if(cx*cx+cz*cz<=lim)keep.push(a,b,c)}gg.setIndex(keep)}
 mesh(gg,sh(W_+'n=normal;','float a=sin(w.x*.11+sin(w.z*.07)*3.)*sin(w.z*.13+sin(w.x*.05)*2.);float g=fract(sin(dot(floor(w.xz*2.),vec2(12.99,78.23)))*43758.5);vec3 col=mix(c,c*vec3(1.25,1.15,.8),a*.5+.5)*(1.+(g-.5)*.14*(1.-smoothstep(20.,90.,d))+.06*sin(w.x*.3+w.z*.2-t*2.))*(1.+n.x*1.2+n.z*.8);',0x72ad4e));
-const ring=RB+72,cones=Math.ceil(ring*6.283/105);
+const ring=RB+72,cones=Math.ceil(ring*6.283/105),mt=new T.InstancedMesh(new T.ConeGeometry(75,1,6),lam(0x6f8fa6),cones),caps=new T.InstancedMesh(new T.ConeGeometry(75*.28,1,6),lam(0xffffff),cones),mo=new T.Object3D;
+// the mountain ring is two instanced meshes (rock and snow cap) of unit-height cones scaled to each peak's height: two draw calls instead of 56
 for(let i=0;i<cones;i++){const a=i/cones*6.283,h=60+i*37%55,x=mid[0]+Math.cos(a)*ring,z=mid[1]+Math.sin(a)*ring;
-mesh(new T.ConeGeometry(75,h,6),lam(0x6f8fa6),x,h/2,z);mesh(new T.ConeGeometry(75*.28,h*.28,6),lam(0xffffff),x,h*.865,z)}
-ribbon(W+1.2,.07,0xf4ead8);roadMat=ribbon(W,.1,0x5d5a63);ribbon(.3,.13,0xffd166);
+mo.position.set(x,h/2,z);mo.scale.set(1,h,1);mo.updateMatrix();mt.setMatrixAt(i,mo.matrix);mo.position.set(x,h*.865,z);mo.scale.set(1,h*.28,1);mo.updateMatrix();caps.setMatrixAt(i,mo.matrix)}
+mt.frustumCulled=caps.frustumCulled=false;world.add(mt,caps);
+
+// the cream border only shows outside the asphalt, so it is two thin strips (reaching a little under the asphalt, so there is no seam) instead of a full-width one underneath
+ribbon(.75,.07,0xf4ead8,1,[W+.45,-(W+.45)]);roadMat=ribbon(W,.1,0x5d5a63);ribbon(.3,.13,0xffd166,1);
 mesh(new T.RingGeometry(37.5,42,48),lam(0xe6d3a3),px,.02,pz).rotation.x=-Math.PI/2;
 mesh(new T.CircleGeometry(38,48),sh(W_+'p.y+=.03;h=length(position.xy)/38.;','float r=sin(w.x*.45+t*1.7)+sin(w.z*.6-t*1.3)+sin((w.x+w.z)*.3+t)+sin(length(w.xz-vec2('+px.toFixed(1)+','+pz.toFixed(1)+'))*.9-t*2.5);float e=pow(1.-max(normalize(cameraPosition-w).y,0.),3.);vec3 col=mix(c,vec3(.75,.9,1.),e*.8+r*.05);col+=smoothstep(2.4,3.3,r)*.5;col=mix(col,vec3(1.),smoothstep(.93,.98,h+.012*r));',0x2f8fc4),px,.015,pz).rotation.x=-Math.PI/2;
-for(let i=0,step=Math.round(N*10/L);i<N;i+=step)for(const s of[-1,1]){const p=P[i],t=path.getTangentAt(i/N),k=i/step|0,d=(W+6+i*7%11)*s,x=p.x+t.z*d,z=p.z-t.x*d;
-if(P.some(q=>Math.hypot(q.x-x,q.z-z)<W+4)||Math.hypot(x-px,z-pz)<45)continue;mesh(tg,trunk,x,H(x,z)+2,z);mesh(bg,leaf[(k+s+1)%3],x,H(x,z)+5,z)}
+// trees: a trunk mesh and one crown mesh per leaf colour, instanced (4 draw calls instead of 2 per tree)
+const spots=[];for(let i=0,step=Math.round(N*10/L);i<N;i+=step)for(const s of[-1,1]){const p=P[i],t=TG[i],k=i/step|0,d=(W+6+i*7%11)*s,x=p.x+t.z*d,z=p.z-t.x*d;
+if(roadNear(x,z,W+4)||Math.hypot(x-px,z-pz)<45)continue;spots.push([x,z,(k+s+1)%3])}
+const trunks=new T.InstancedMesh(tg,trunk,spots.length),crowns=leaf.map((m,c)=>new T.InstancedMesh(bg,m,spots.filter(q=>q[2]==c).length)),filled=[0,0,0],to=new T.Object3D;
+spots.forEach(([x,z,c],n)=>{const h=H(x,z);to.position.set(x,h+2,z);to.updateMatrix();trunks.setMatrixAt(n,to.matrix);to.position.set(x,h+5,z);to.updateMatrix();crowns[c].setMatrixAt(filled[c]++,to.matrix)});
+for(const m of[trunks,...crowns]){m.frustumCulled=false;world.add(m)}
 const blade=new T.BufferGeometry;blade.setAttribute('position',new T.Float32BufferAttribute([-.14,0,0,.14,0,0,0,1,0],3));
 const grass=new T.InstancedMesh(blade,sh('vec4 p=modelMatrix*instanceMatrix*vec4(position,1.);n=vec3(0,1,0);h=position.y;float s=sin(t*2.2+p.x*.25+p.z*.2)*.35*h*h;p.x+=s;p.z+=s*.5;','vec3 col=mix(c*.7,c*1.6,h);',0x5f9e3c),10000),o=new T.Object3D;
-let blades=0;for(let k=0;k<10000;k++){const i=Math.random()*N|0,t=path.getTangentAt(i/N),e=(W+1.6+Math.random()**2*22)*(Math.random()<.5?-1:1),x=P[i].x+t.z*e,z=P[i].z-t.x*e;
-if(P.some(q=>(q.x-x)**2+(q.z-z)**2<(W+1.4)**2)||Math.hypot(x-px,z-pz)<43)continue;o.position.set(x,H(x,z),z);o.rotation.y=Math.random()*6.3;o.scale.setScalar(.6+Math.random()*.9);o.updateMatrix();grass.setMatrixAt(blades++,o.matrix)}
+let blades=0;for(let k=0;k<10000;k++){const i=Math.random()*N|0,t=TG[i],e=(W+1.6+Math.random()**2*22)*(Math.random()<.5?-1:1),x=P[i].x+t.z*e,z=P[i].z-t.x*e;
+if(roadNear(x,z,W+1.4)||Math.hypot(x-px,z-pz)<43)continue;o.position.set(x,H(x,z),z);o.rotation.y=Math.random()*6.3;o.scale.setScalar(.6+Math.random()*.9);o.updateMatrix();grass.setMatrixAt(blades++,o.matrix)}
 grass.count=blades;grass.frustumCulled=false;world.add(grass);
-const sq=W/6;for(let i=-6;i<6;i++)mesh(new T.BoxGeometry(sq,.1,2),lam(i&1?0x222222:0xffffff),P[0].x+i*sq+sq/2,.12,P[0].z);
+const sq=W/6,box=new T.BoxGeometry(sq,.1,2),chk=[0xffffff,0x222222].map(c=>new T.InstancedMesh(box,lam(c),6)),nchk=[0,0],go=new T.Object3D;
+for(let i=-6;i<6;i++){go.position.set(P[0].x+i*sq+sq/2,.12,P[0].z);go.updateMatrix();chk[i&1].setMatrixAt(nchk[i&1]++,go.matrix)}
+for(const m of chk){m.frustumCulled=false;world.add(m)}
 buildRails();buildLineMesh()}
 buildTrack(map);window.loadStep?.(.4);
 
@@ -108,17 +130,19 @@ buildTrack(map);window.loadStep?.(.4);
 const tex={},texReady=Promise.all(Object.keys(TEX).map(k=>new Promise(ok=>{tex[k]=new T.TextureLoader().load(TEX[k],ok,undefined,ok)})));
 const ST=[[1060,178,212,.2],[1100,130,238,.65],[1170,72,258,.95],[1240,45,263,1.1],[1310,38,265,1.15],[1390,60,258,1.1],[1470,80,248,.95],[1515,125,235,.7]];
 const RG=[[.75,0],[1,.35],[.82,.75],[.35,1],[-.35,1],[-.82,.75],[-1,.35],[-.75,0]];
-function cat(tint){const car=new T.Group,body=new T.Group;body.position.y=.8;car.add(body);const G=[[],[],[]],U=[[],[],[]];
+// wheel parts shared by every car (geometry and material each)
+const TIRE={g:new T.CylinderGeometry(.5,.5,.3,16),m:lam(0x111111)},HUB={g:new T.CylinderGeometry(.32,.32,.34,16),m:lam(0xeeeeee)},PLATE={g:new T.BoxGeometry(.36,.56,.1),m:lam(0x999999)};
+function cat(tint){const car=new T.Group,body=new T.Group;body.position.y=.8;car.add(body);const G=[[],[],[]],UV=[[],[],[]];
 const pt=(i,j)=>{const[x,t,b,w]=ST[i],[s,f]=RG[j];return{p:[s*w,(265-b+(b-t)*f)/100+.45,(1290-x)/100],side:[(Math.min(1512,Math.max(1068,x))-1055)/470,1-(b-8+(t-b+16)*f-35)/235]}};
-const add=(m,v,uv)=>v.forEach((q,n)=>{G[m].push(...q.p);U[m].push(...uv[n])});
+const add=(m,v,uv)=>v.forEach((q,n)=>{G[m].push(...q.p);UV[m].push(...uv[n])});
 for(let i=0;i<7;i++)for(let j=0;j<8;j++){const q=[pt(i,j),pt(i+1,j),pt(i+1,(j+1)%8),pt(i,(j+1)%8)],roof=j==3||j==7,uv=roof?[[0,i/3],[0,(i+1)/3],[1,(i+1)/3],[1,i/3]]:q.map(a=>a.side);
 for(const t of[[0,1,2],[0,2,3]])add(roof?2:0,t.map(n=>q[n]),t.map(n=>uv[n]))}
 for(const[i,m]of[[0,1],[7,2]]){const r=RG.map((_,j)=>pt(i,j)),uv=a=>[.5+a.p[0]/(ST[i][3]*2.2),(a.p[1]-.45-(265-ST[i][2])/100)/((ST[i][2]-ST[i][1])/100)];
 for(let j=1;j<7;j++){const t=[r[0],r[j],r[j+1]];add(m,t,t.map(uv))}}
-['side','face','fur'].forEach((k,m)=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(G[m],3));g.setAttribute('uv',new T.Float32BufferAttribute(U[m],2));
+['side','face','fur'].forEach((k,m)=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(G[m],3));g.setAttribute('uv',new T.Float32BufferAttribute(UV[m],2));
 mesh(g,new T.MeshBasicMaterial({map:tex[k],color:tint,side:2}),0,-.8,0,body)});
 const wheels=[];for(const z of[1.3,-1.5])for(const x of[1,-1]){const pivot=new T.Group,spin=new T.Group;pivot.position.set(x,.5,z);car.add(pivot);pivot.add(spin);
-const w=mesh(new T.CylinderGeometry(.5,.5,.3,16),lam(0x111111),0,0,0,spin);w.rotation.z=Math.PI/2;mesh(new T.CylinderGeometry(.32,.32,.34,16),lam(0xeeeeee),0,0,0,w);mesh(new T.BoxGeometry(.36,.56,.1),lam(0x999999),0,0,0,spin);wheels.push({pivot,spin})}
+const w=mesh(TIRE.g,TIRE.m,0,0,0,spin);w.rotation.z=Math.PI/2;mesh(HUB.g,HUB.m,0,0,0,w);mesh(PLATE.g,PLATE.m,0,0,0,spin);wheels.push({pivot,spin})}
 car.rotation.order='YXZ';car.body=body;car.wheels=wheels;
 S.add(car);return car}
 
@@ -146,7 +170,7 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed
 document.querySelectorAll('[data-s]').forEach(e=>e.textContent=s[e.dataset.s]);menu()}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);try{localStorage.jjaemuLang=lang}catch(e){}});
 let saved;try{saved=localStorage.jjaemuLang}catch(e){}
-setLang(STR[saved]?saved:navigator.language.startsWith('ko')?'ko':'en');
+setLang(saved=='en'||saved=='ko'?saved:navigator.language.startsWith('ko')?'ko':'en');
 
 const me=cat(0xffffff),ai=[{v:36,lat:11,acc:9,wetLoss:.28,hx:-7},{v:39,lat:12,acc:10,wetLoss:.18,hx:7},{v:43,lat:13,acc:11,wetLoss:.36,hx:0}].map((a,i)=>({...a,m:cat([0xaaccff,0xffaacc,0xbbffaa][i])}));
 const touching=new Set; // car pairs in contact, so rubbing side by side meows once
@@ -164,8 +188,10 @@ if(off||spd<8)drift=0; // left the road or nearly stopped: no boost
 else if(!key[drift>0?'a':'d']){const t=tier();if(t){boost=t*.6;car.u+=t*3}drift=0}
 else charge+=dt}
 // Sparks behind the rear wheels: white, then blue, then orange as the boost charges
-const spark=new T.MeshBasicMaterial,sparks=Array.from({length:14},()=>mesh(new T.BoxGeometry(.16,.16,.16),spark,0,0,0,me));
-function showSparks(){spark.color.setHex(boost?0xff5a1f:[0xffffff,0x39b8ff,0xffa21f][tier()]);
+const spark=new T.MeshBasicMaterial,spark_g=new T.BoxGeometry(.16,.16,.16),sparks=Array.from({length:14},()=>mesh(spark_g,spark,0,0,0,me));
+let sparksOn=true; // true at first: the meshes start out visible and the first call has to hide them
+function showSparks(){const want=!!(drift||boost);if(!want&&!sparksOn)return;sparksOn=want; // nothing to move (or hide) when there is no drift
+spark.color.setHex(boost?0xff5a1f:[0xffffff,0x39b8ff,0xffa21f][tier()]);
 sparks.forEach((s,i)=>{s.visible=!!(drift||boost);s.position.set((i%2?1:-1)*(1.1+Math.random()*.4),.1+Math.random()*.6,-1.8-Math.random()*1.4)})}
 // e.code names the physical key, so WASD still works when a Korean keyboard is in Hangul mode (e.key would be ㅈㅁㄴㅇ)
 const CODES={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' '},press=v=>e=>hold(CODES[e.code]||e.key.toLowerCase(),'kb'+e.code,v);
@@ -175,12 +201,12 @@ function hold(k,src,v){const h=held[k]??=new Set;v?h.add(src):h.delete(src);key[
 onblur=()=>{for(const k in held)for(const src of[...held[k]])hold(k,src,0)}; // no stuck keys after switching apps
 onkeydown=e=>{if(e.code=='Escape'||e.code=='KeyP'){if(!e.repeat)setPause(!paused);return}press(1)(e)};onkeyup=press(0);
 // Pause freezes the race and its sound; the title overlay doubles as the pause menu
-function setPause(v){if(!on||!!v==!!paused)return;paused=v?1:0;if(v)onblur();
+function setPause(v){if(!on||!!v==!!paused)return;paused=v?1:0;dirty=1;if(v)onblur();
 $('msg').classList.toggle('paused',!!v);$('msg').classList.remove('pick');$('msg').style.display=v?'flex':'none';document.body.classList.toggle('menu',!!v);
 if(AC)v?AC.suspend():AC.resume()}
 $('pause').onclick=()=>setPause(1);$('resume').onclick=()=>setPause(0);$('restart').onclick=()=>start(map);
 $('tracks').onclick=()=>$('msg').classList.add('pick');
-$('aid').onclick=()=>{showLine=!showLine;try{localStorage.jjaemuLine=showLine?1:0}catch(e){}$('aid').textContent=STR[lang].aid(showLine);lineFx()};
+$('aid').onclick=()=>{showLine=!showLine;try{localStorage.jjaemuLine=showLine?1:0}catch(e){}$('aid').textContent=STR[lang].aid(showLine);lineFx();dirty=1};
 $('quit').onclick=()=>{setPause(0);on=0;reset();menu();$('msg').style.display='flex';document.body.classList.add('menu')};
 // leaving fullscreen (Esc on desktop, Back on Android) pauses too
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)setPause(1)};
@@ -210,7 +236,7 @@ set('on_high',gas*high,pitch('on_high'));set('on_low',gas*low,pitch('on_low'));
 set('off_high',lift*high,pitch('off_high'));set('off_low',lift*low,pitch('off_low'));
 set('limiter',clamp01((revs-RED)/716));
 set('tranny_on',gas*whine,revs*ratio*.05-100);set('tranny_off',lift*whine,revs*ratio*.035-800)}
-document.addEventListener('visibilitychange',()=>AC&&(document.hidden||paused?AC.suspend():AC.resume())); // silent in the background
+document.addEventListener('visibilitychange',()=>{dirty=1;AC&&(document.hidden||paused?AC.suspend():AC.resume())}); // silent in the background
 // The AudioContext is made, and the engine and meow decoded, while the loading screen is up (it starts suspended); the first tap only has to resume it.
 let audioReady=Promise.resolve();
 function audioInit(){AC=new(window.AudioContext||window.webkitAudioContext);gn=AC.createGain();gn.gain.value=0;gn.connect(AC.destination);
@@ -250,13 +276,13 @@ function speedFx(dt){const min=TOP[5]*.9,goal=on&&spd>=min?.6+.4*clamp01((spd-mi
 fx=count>0?0:fx+(goal-fx)*Math.min(1,6*dt);
 const show=fx>.02;wc.style.visibility=$('blur').style.visibility=show?'visible':'hidden';if(!show)return;
 $('blur').style.opacity=fx;
-const w=wc.width=innerWidth,h=wc.height=innerHeight,m=Math.hypot(w,h)/2; // setting the size also clears
+const w=innerWidth,h=innerHeight,m=Math.hypot(w,h)/2;if(wc.width!=w||wc.height!=h){wc.width=w;wc.height=h}else wx.clearRect(0,0,w,h); // resizing the canvas reallocates it, so only do that when the window changed
 wx.strokeStyle='#fff';wx.lineCap='round';
 for(const s of streaks){s.r+=dt*(1.4+fx);if(s.r>1){s.r%=1;s.a=Math.random()*6.283}
 const c=Math.cos(s.a),n=Math.sin(s.a),r0=m*(.3+.7*s.r),r1=r0+m*.2*fx;
 wx.globalAlpha=fx*.7*Math.sin(s.r*Math.PI);wx.lineWidth=1+2.5*s.r;
 wx.beginPath();wx.moveTo(w/2+c*r0,h/2+n*r0);wx.lineTo(w/2+c*r1,h/2+n*r1);wx.stroke()}}
-function minimap(){mm.clearRect(0,0,240,240);mm.strokeStyle='#fff';mm.lineWidth=13;mm.stroke(road);mm.strokeStyle='#5d5a63';mm.lineWidth=7;mm.stroke(road);mm.strokeStyle='#222';mm.lineWidth=3;
+function minimap(){mm.clearRect(0,0,240,240);mm.drawImage(roadImg,0,0);mm.strokeStyle='#222';mm.lineWidth=3;
 const dot=(p,c,r)=>{mm.beginPath();mm.arc(...mp(p).map(v=>Math.max(8,Math.min(232,v))),r,0,7);mm.fillStyle=c;mm.fill();mm.stroke()};
 dot(P[0],'#fff',4);ai.forEach((a,i)=>dot(a.m.position,['#6aa8ff','#ff6fae','#6fdc5a'][i],8));dot(me.position,'#ff8c1a',11)}
 // Racer collisions: every racer is a circle of radius R2/2 (the car is about 4.5 x 2.3, so this is a compromise).
@@ -285,6 +311,7 @@ for(let k=0;k<70;k+=2)v=Math.min(v,Math.sqrt(a.lat*(1-a.wetLoss*met.wet)*(RAD[(a
 a.s+=Math.max(-22*dt,Math.min(a.acc*dt,v-a.s));a.d+=a.s*dt;a.lv+=(a.hx-a.x)*6*dt;a.lv*=Math.exp(-4*dt);a.x+=a.lv*dt;lim(a)});
 ai.forEach(frame);if(racing){bump();ai.forEach(frame)}
 ai.forEach(a=>{const t=a.t;a.m.position.set(a.px,H(a.px,a.pz)+.1,a.pz);a.m.rotation.set(-Math.atan((H(a.px+t.x,a.pz+t.z)-H(a.px-t.x,a.pz-t.z))/2),Math.atan2(t.x,t.z),0)})}
+const tireEls=[...$('tires').children],tireKey=[];
 const LAPS=3,DASH='--:--.--',cache={},pad=(n,w=2)=>String(n).padStart(w,'0');
 const put=(id,v)=>{if(cache[id]!==v){cache[id]=v;$(id).textContent=v}};
 // mm:ss.cc, truncated like a timing screen (rounding could show 00:60.00)
@@ -301,14 +328,16 @@ shown+=(spd-shown)*Math.min(1,12*dt); // the readout glides, so a bump doesn't s
 put('v',Math.round(shown*3.6));
 if(gear!==hg){if(hg&&count<=0)pop('g',[{transform:'scale(1.5)'},{transform:'none'}],320);hg=gear}put('g',gear);
 put('rpm',rpmText(revs));$('rv').style.transform=`scaleX(${clamp01(revs/REV_MAX)})`;$('rv').parentNode.classList.toggle('red',revs>RED);
-car.tires.forEach((t,i)=>{const e=$('tires').children[i];e.textContent=`${Math.round(t.t)}° ${Math.round(100-t.w*100)}%`;e.style.background=`hsl(${Math.round(Math.max(0,Math.min(220,(110-t.t)*4)))},70%,32%)`;e.style.borderWidth=`${1+Math.min(5,t.load/1200)}px`});
+car.tires.forEach((t,i)=>{const txt=`${Math.round(t.t)}° ${Math.round(100-t.w*100)}%`,hue=Math.round(Math.max(0,Math.min(220,(110-t.t)*4))),bw=Math.round(2*(1+Math.min(5,t.load/1200)))/2,k=`${txt}|${hue}|${bw}`;
+if(tireKey[i]===k)return;tireKey[i]=k; // the DOM is only touched when a box changed (its border width used to be re-laid-out every frame)
+const e=tireEls[i];e.textContent=txt;e.style.background=`hsl(${hue},70%,32%)`;e.style.borderWidth=`${bw}px`});
 put('wx',`${STR[lang].sky[met.phase==0&&met.wet>.1?3:met.phase]} · ${Math.round(met.wet*100)}%${drafting>.1?' · '+STR[lang].draft:''}`);
 $('th').style.transform=`scaleX(${pedal})`;
 put('h-lap',`${pad(Math.max(1,Math.min(LAPS,lap+1)))}/${pad(LAPS)}`);put('h-pos',`P${pad(place)}/${pad(ai.length+1)}`);
 put('h-cur',clock(time-lapStart));put('h-last',lastLap?clock(lastLap):DASH);put('h-best',bestLap?clock(bestLap):DASH);
 const rd=on?Math.ceil(oob||Math.max(0,count)):0; // race-start countdown
 if(rd!==hr){hr=rd;const e=$('ready');e.textContent=rd?STR[lang][oob?'oob':'ready'](rd):'';e.style.display=rd?'block':'none';if(rd)pop('ready',[{transform:'scale(1.4)',opacity:.3},{transform:'none',opacity:1}],380)}}
-let last=performance.now();
+let last=performance.now(),warnShown=null;
 const hemi=S.children.find(o=>o.isHemisphereLight),CLEAR=new T.Color(0xcfe6ee),GREY=new T.Color(0x8b979f),DRY=new T.Color(0x5d5a63),WET=new T.Color(0x302f38);
 const drops=new Float32Array(700*6),rainG=new T.BufferGeometry;rainG.setAttribute('position',new T.BufferAttribute(drops,3));
 const rainM=new T.LineBasicMaterial({color:0xdde8f5,transparent:true}),rain=new T.LineSegments(rainG,rainM);rain.frustumCulled=false;S.add(rain);
@@ -316,9 +345,10 @@ const seeds=Array.from({length:700},()=>[Math.random()*60-30,Math.random()*25,Ma
 function weatherFx(dt){const c=met.cloud;FC.value.copy(CLEAR).lerp(GREY,c);S.fog.color.copy(FC.value);CL.value=c*.85;
 S.fog.far=FN.value.y=750-330*met.rain;S.fog.near=FN.value.x=150-70*met.rain;hemi.intensity=1-.3*c;roadMat.color.copy(DRY).lerp(WET,met.wet);
 rain.visible=met.rain>.05;rainM.opacity=met.rain*.7;if(!rain.visible)return;
-seeds.forEach((s,i)=>{s[1]=(s[1]-35*dt+25)%25;const x=C.position.x+s[0],y=C.position.y-10+s[1],z=C.position.z+s[2];drops.set([x,y,z,x+met.wind*.02,y+.9,z],i*6)});rainG.attributes.position.needsUpdate=true}
+for(let i=0;i<700;i++){const s=seeds[i];s[1]=(s[1]-35*dt+25)%25;const x=C.position.x+s[0],y=C.position.y-10+s[1],z=C.position.z+s[2],o=i*6; // written straight into the buffer: no array per drop per frame
+drops[o]=x;drops[o+1]=y;drops[o+2]=z;drops[o+3]=x+met.wind*.02;drops[o+4]=y+.9;drops[o+5]=z}rainG.attributes.position.needsUpdate=true}
 function nearest(){let g=0,bd=1e9;P.forEach((q,i)=>{const d=(q.x-car.x)**2+(q.z-car.z)**2;if(d<bd){bd=d;g=i}});away=Math.sqrt(bd);return g}
-function respawn(){const t=path.getTangentAt(idx/N);Object.assign(car,newCar(carKind),{x:P[idx].x,z:P[idx].z,yaw:Math.atan2(t.x,t.z),tires:car.tires});spd=drift=boost=charge=oob=0;yaw=car.yaw;
+function respawn(){const t=TG[idx];Object.assign(car,newCar(carKind),{x:P[idx].x,z:P[idx].z,yaw:Math.atan2(t.x,t.z),tires:car.tires});spd=drift=boost=charge=oob=0;yaw=car.yaw;
 C.position.set(car.x-t.x*10,H(car.x,car.z)+6,car.z-t.z*10)}
 // <rail>
 // Rails: the road is everything within RI of the centreline, measured as a plain distance so it also holds round the hairpins, where the
@@ -350,8 +380,8 @@ function lineFx(){if(!LM)return;LM.visible=!!on&&showLine;if(!LM.visible)return;
 const g0=(idx+N-4)%N,sg=Math.sqrt(1-.32*met.wet),a=LM.geometry.attributes.color;LM.geometry.setDrawRange(g0*6,LK*6);
 for(let k=0;k<=LK;k++){const t=clamp01((spd/(LV[(g0+k)%N]*sg)-.9)/.2),j=t<.5?0:1,f=t<.5?t*2:t*2-1,o=(g0+k)*6;
 for(let m=0;m<3;m++)a.array[o+m]=a.array[o+3+m]=GC[j][m]+(GC[j+1][m]-GC[j][m])*f}
-a.needsUpdate=true}
-function drive(dt){const g=nearest(),t=path.getTangentAt(g/N),nx=t.z,nz=-t.x,e=(car.x-P[g].x)*nx+(car.z-P[g].z)*nz,off=away>W+1;
+a.updateRange.offset=g0*6;a.updateRange.count=(LK+1)*6;a.needsUpdate=true} // upload just the window that changed, not the whole lap's colours
+function drive(dt){const g=nearest(),t=TG[g],nx=t.z,nz=-t.x,e=(car.x-P[g].x)*nx+(car.z-P[g].z)*nz,off=away>W+1;
 const steer=(key.a?1:0)-(key.d?1:0),run=count<=0&&!oob;
 if(key[' ']&&y==0&&run&&!drift){vy=11;hop=1;meow()}vy-=28*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0;
 if(run){driftStep(dt,steer,off);
@@ -378,7 +408,7 @@ car.tires.forEach((t,i)=>{const w=me.wheels[i],side=i&1?-1:1,sq=1-Math.min(.18,t
 w.pivot.position.set(side+Math.max(-.08,Math.min(.08,t.fy/8e4)),.5*sq,i<2?1.3:-1.5);w.pivot.scale.y=sq;
 w.pivot.rotation.set(0,i<2?car.steer:0,side*(.04+.6*t.c+car.roll*side)*2);w.spin.rotation.x+=spd/.5*(1+Math.max(-1,Math.min(1,t.k)))*dt})}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
-if(paused){R.render(S,C);return}
+if(paused){if(dirty){R.render(S,C);dirty=0}return} // a frozen scene doesn't need redrawing every frame
 stepWeather(met,dt);
 if(on){if(count>0)count-=dt;else time+=dt;
 if(oob){oob=Math.max(0,oob-dt);if(!oob)respawn()}
@@ -386,11 +416,11 @@ drive(dt)}
 pose(dt);
 stepAI(dt,on&&count<=0);let place=1;ai.forEach(a=>{if(a.d>(lap+idx/N)*L)place++});
 engineSound(dt);speedFx(dt);hudUpdate(dt,place);
-const tx=STR[lang],bt=best();
-if(on&&lap>=LAPS){on=drift=boost=oob=0;try{if(!bt||time<bt)localStorage['jjaemu2Best'+(map||'')]=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
-const td=path.getTangentAt(idx/N),back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
+const tx=STR[lang];
+if(on&&lap>=LAPS){const bt=best();on=drift=boost=oob=0;try{if(!bt||time<bt)localStorage['jjaemu2Best'+(map||'')]=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
+const td=TG[idx],back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
 const wm=!on||oob?'':back?tx.wrong:away>W+1?tx.off:'';
-$('warn').textContent=wm;$('warn').style.display=wm?'block':'none';
+if(wm!==warnShown){warnShown=wm;$('warn').textContent=wm;$('warn').style.display=wm?'block':'none'}
 lineFx();showSparks();minimap();U.value=now/1000;sky.position.copy(C.position);
 const vh=yaw+Math.atan2(car.v,Math.max(car.u,4)),cx=me.position.x-Math.sin(vh)*10,cz=me.position.z-Math.cos(vh)*10;
 C.position.lerp(V(cx,Math.max(H(me.position.x,me.position.z)+5+y*.5,H(cx,cz)+2.5),cz),1-Math.exp(-8*dt));C.lookAt(me.position.x,me.position.y+1.8-y*.5,me.position.z);

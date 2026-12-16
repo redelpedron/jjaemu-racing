@@ -59,6 +59,14 @@ The trees stand behind the rails, so they need no collision of their own.
 
 The colour is your speed against that safe speed: green up to 90%, amber at 100%, red from 110%. Treat it as a guide to braking points and corner speed; it is an estimate, not a perfect lap.
 
+## Performance notes (for whoever edits this next)
+
+- Anything repeated many times is an instanced mesh, not one mesh each: trees, mountains, start squares, rail posts, grass. A mesh per tree meant about 700 draw calls a frame; it is about 80 now. The tree leaf shader reads `instanceMatrix`, so it can only be used on an `InstancedMesh`.
+- Anything that lives with a track (geometry, materials, instanced buffers) is freed in `buildTrack`. Materials shared by every track go in `KEEP`.
+- `TG` holds the road's tangent at each sample and `roadNear()` answers "is this spot near the road" from a grid. Use them instead of `path.getTangentAt` or scanning `P` in anything that runs per sample or per frame.
+- The minimap road is drawn once per track into `roadImg`; a paused game redraws only when `dirty` is set.
+- `CODE-REVIEW.md` has the measured before and after numbers and the list of things left undone.
+
 ## Languages
 
 English and Korean (한국어). The game starts in Korean if your browser is set to Korean, otherwise in English. You can switch on the title screen, and your choice is saved in your browser. WASD also works while your keyboard is in Hangul mode.
