@@ -8,6 +8,12 @@ button[data-k]{outline:0} /* driven by WASD/Space, so a focus box around the art
 button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent center/100% 100% no-repeat;-webkit-tap-highlight-color:transparent}
 .key{width:calc(var(--s)*1.154);height:var(--s);bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .key::after{content:'';position:absolute;inset:0;background:var(--cap) center/100% 100%;transform:translateY(-3px);filter:drop-shadow(0 4px 1px #4a1c00cc)}
+/* The control buttons' artwork: a base image on the button and a cap in --cap, drawn by ::after above. It is set here, not inline in index.html, because a url()
+   inside a custom property is resolved from the stylesheet that reads it, and the page's own relative paths would be wrong from here. */
+.key[data-k=a]{background-image:url(../../assets/images/btn-a-base.webp);--cap:url(../../assets/images/btn-a-cap.webp)}
+.key[data-k=d]{background-image:url(../../assets/images/btn-d-base.webp);--cap:url(../../assets/images/btn-d-cap.webp)}
+.key[data-k=w]{background-image:url(../../assets/images/btn-w-base.webp);--cap:url(../../assets/images/btn-w-cap.webp)}
+.key[data-k=s]{background-image:url(../../assets/images/btn-s-base.webp);--cap:url(../../assets/images/btn-s-cap.webp)}
 .v{width:calc(var(--s)*1.057);height:calc(var(--s)*.846);right:10px}
 #jump,#rot{background-image:var(--img);transform:translateY(-3px);filter:drop-shadow(0 6px 3px #0007)}
 .key::after,#jump,#rot,#msg button{transition:transform .2s cubic-bezier(.3,1.9,.5,1),filter .2s,box-shadow .2s}

@@ -13,6 +13,12 @@ const missing=refs.filter(u=>!exists(path.join(ROOT,clean(u))));ok(refs.length>2
 for(const css of[...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(m=>clean(m[1]))){
   const dir=path.dirname(path.join(ROOT,css)),urls=[...fs.readFileSync(path.join(ROOT,css),'utf8').matchAll(/url\(([^)]+)\)/g)].map(m=>m[1].replace(/['"]/g,'')).filter(u=>!external(u));
   const bad=urls.filter(u=>!exists(path.join(dir,clean(u))));ok(urls.length>0&&!bad.length,`${css}: all ${urls.length} url()s resolve from the stylesheet's own folder${bad.length?' - MISSING: '+bad.join(', '):''}`)}
+// ---- a url() inside a custom property that a stylesheet reads with var() is resolved relative to THAT STYLESHEET, not to the page that defined the property.
+// (A plain url() in an inline style resolves from the page, which is why the button bases kept working while their caps, set through --cap, disappeared.)
+const inlineProps=[...html.matchAll(/style="([^"]*)"/g)].flatMap(m=>[...m[1].matchAll(/(--[\w-]+)\s*:\s*url\(([^)]+)\)/g)].map(x=>({name:x[1],url:x[2].replace(/['"]/g,'')})));
+for(const css of[...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(m=>clean(m[1]))){
+  const dir=path.dirname(path.join(ROOT,css)),text=fs.readFileSync(path.join(ROOT,css),'utf8'),read=inlineProps.filter(p=>text.includes(`var(${p.name})`)),bad=read.filter(p=>!exists(path.join(dir,clean(p.url))));
+  ok(!bad.length,`${css}: custom properties set in index.html and read here (${read.map(p=>p.name).filter((v,i,a)=>a.indexOf(v)==i).join(', ')||'none'}) point at files that exist when resolved from the stylesheet's folder${bad.length?' - MISSING: '+bad.map(p=>p.name+' -> '+p.url).join(', '):''}`)}
 // ---- script tags are in the order the files are numbered, and nothing under src/js/game is left out
 const tags=[...html.matchAll(/src="(src\/js\/game\/[^"?]+)/g)].map(m=>m[1]),onDisk=fs.readdirSync(path.join(ROOT,'src/js/game')).filter(f=>f.endsWith('.js')).map(f=>'src/js/game/'+f).sort();
 ok(JSON.stringify(tags)==JSON.stringify(onDisk),`index.html loads all ${onDisk.length} game files, in numbered order`);
