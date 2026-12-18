@@ -14,8 +14,8 @@ button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent ce
 .key.down::after{transform:translateY(2px) scale(.94);filter:drop-shadow(0 1px 0 #4a1c00cc) brightness(.9)}
 #jump.down,#rot.down{transform:translateY(2px) scale(.94);filter:drop-shadow(0 1px 1px #0009) brightness(.9)}
 .key.down::after,#jump.down,#rot.down,#msg button.down,#msg button:active{transition:transform .11s ease-out,filter .11s,box-shadow .11s}
-#jump{--img:url(assets/images/btn-jump-en.webp);width:calc(var(--s)*1.707);height:calc(var(--s)*1.14);right:4px;bottom:calc(24px + var(--s)*1.692 + env(safe-area-inset-bottom,0px))}
-#jump:lang(ko){--img:url(assets/images/btn-jump-ko.webp)}
+#jump{--img:url(../../assets/images/btn-jump-en.webp);width:calc(var(--s)*1.707);height:calc(var(--s)*1.14);right:4px;bottom:calc(24px + var(--s)*1.692 + env(safe-area-inset-bottom,0px))}
+#jump:lang(ko){--img:url(../../assets/images/btn-jump-ko.webp)}
 /* Telemetry HUD, "Motorsport meets Cartoon Arcade": charcoal panels, white tabular numbers, orange accents.
    Only the driving information is sim-style; the drive buttons and menus keep their cartoon art. */
 :root{--hud-font:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif;--hud-bg:#17191ee0;--hud-dim:#a3a9b3;--hud-accent:#ff8c1a;--hud-red:#ff4a2e}
@@ -86,7 +86,7 @@ html:lang(ko) #hud,html:lang(ko) #spd{letter-spacing:0}
 .menu #hud,.menu #spd,.menu #ready,.menu #map,.menu button[data-k],.menu #rot{visibility:hidden}
 #warn{display:none;top:30%;left:50%;transform:translateX(-50%);background:#c0392bdd;padding:10px 18px;border-radius:12px;font:800 20px system-ui;white-space:nowrap;pointer-events:none}
 #map{position:fixed;left:10px;top:calc(84px + env(safe-area-inset-top,0px));width:120px;height:120px;pointer-events:none}
-#rot{--img:url(assets/images/btn-rotate.webp);display:none;top:calc(210px + env(safe-area-inset-top,0px));left:42px;width:56px;height:44px;background-size:contain}
+#rot{--img:url(../../assets/images/btn-rotate.webp);display:none;top:calc(210px + env(safe-area-inset-top,0px));left:42px;width:56px;height:44px;background-size:contain}
 /* tyre temperature, life left and load (border), plus weather and wetness */
 #tel{top:calc(164px + env(safe-area-inset-top,0px));right:10px;width:118px;pointer-events:none;font:700 10px var(--hud-font);text-align:center;text-shadow:0 1px 2px #000}
 #tel div{position:static}#tires{display:grid;grid-template-columns:1fr 1fr;gap:4px}

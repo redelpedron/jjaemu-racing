@@ -1,6 +1,6 @@
 // Racing line for the pause-menu helper. Pure maths (no three.js, no DOM), so it also runs in Node.
 // buildLine(P): P is the closed centreline as samples {x,z}. Returns, per sample:
-//   e  sideways offset of the line from the centreline in m (sign matches the normal (t.z,-t.x) that game.js uses)
+//   e  sideways offset of the line from the centreline in m (sign matches the normal (t.z,-t.x) that the game uses)
 //   n  that unit normal [x,z]
 //   v  fastest safe speed there in m/s, already counting the braking distance before every corner
 const LINE={
