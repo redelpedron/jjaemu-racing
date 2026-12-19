@@ -16,7 +16,7 @@ for(let i=0;i<N;i++){const a=o[i],b=o[i+1];if(!a.free||!b.free)continue;
 const c=(i*L/N/3|0)&1?cream:ginger,base=pos.length/3;
 for(const q of[a,b])for(let k=0;k<RING;k++){const r=k/RING*6.2832,u=Math.cos(r)*.45,w=Math.sin(r)*.4;pos.push(q.x+q.nx*u,q.y+w,q.z+q.nz*u);col.push(...c)}
 for(let k=0;k<RING;k++){const m=(k+1)%RING;ix.push(base+k,base+RING+k,base+m,base+m,base+RING+k,base+RING+m)}
-if(i%step==0)posts.push([a.x,a.z,a.yaw,H(a.x,a.z)])}}
+if(i%step==0)posts.push([a.x,a.z,a.yaw,groundY(a.x,a.z)])}}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
 mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:2}));
 // a post every ~8 m with two little cat ears on top, splayed along the rail

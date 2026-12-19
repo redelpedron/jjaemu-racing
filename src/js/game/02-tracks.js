@@ -11,7 +11,8 @@ const HILLS=[[[.18,9,60],[.52,7,55],[.8,8,60]],[[.25,8,60],[.55,10,70],[.82,6,50
 MAPS.forEach((m,i)=>{m.pts=m.pts.map(a=>[a[0]*1.7,a[1]*1.7]);m.pond=m.pond.map(a=>a*1.7);m.hills=HILLS[i]});
 // A map with run:1 is a point-to-point road (one car, one run, no laps): an open curve with a finish line, instead of a closed loop.
 // lead/tail: metres of road before the start line and after the finish line.
-const N=1000,curve=m=>new T.CatmullRomCurve3(MAPS[m].pts.map(a=>V(a[0],0,a[1])),!MAPS[m].run);
+// pts are [x,z] or, for a road with hills, [x,z,height]
+const N=1000,curve=m=>new T.CatmullRomCurve3(MAPS[m].pts.map(a=>V(a[0],a[2]||0,a[1])),!MAPS[m].run);
 let RUN=0,S0=0,FIN=0,LAPS=3,W=15,map=0,path,P,L,mp,road,TG,cells; // W: the road's half-width in metres, set per track from MAPS[m].w (15 unless a map says otherwise)
 // RUN: this track is point-to-point; S0 and FIN: the samples at the start and finish lines; LAPS: 3, or 1 for a run
 // TG: the road's tangent at each of the N samples, cells: which samples lie in each 20 m square
