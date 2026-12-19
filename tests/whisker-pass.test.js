@@ -1,4 +1,4 @@
-// Akina, the two mountain-road maps (downhill and uphill): the menu, the road's real dimensions, the ground under it, the budgets,
+// Whisker Pass, the two mountain-road maps (downhill and uphill): the menu, the road's real dimensions, the ground under it, the budgets,
 // and a bot that drives each one from start to finish on the real game loop with the keys a player has.
 const {create,terrainProbe}=require('./harness');
 const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
@@ -6,7 +6,7 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
  // ---- the menu
  const cards=e.all.filter(x=>x.dataset&&x.dataset.map!==undefined);
  ok(cards.length==5&&cards.every(c=>c.querySelector('canvas')),'the track picker has five cards, each with a preview');
- ok(e.eval('STR.en.maps')[3]=='Akina Downhill'&&e.eval('STR.en.maps')[4]=='Akina Uphill'&&e.eval('STR.ko.maps')[3]=='아키나 내리막'&&e.eval('STR.ko.maps')[4]=='아키나 오르막'&&e.eval('STR.en.maps.length')==5&&e.eval('STR.ko.maps.length')==5,'both modes are named in English and Korean');
+ ok(e.eval('STR.en.maps')[3]=='Whisker Pass Downhill'&&e.eval('STR.en.maps')[4]=='Whisker Pass Uphill'&&e.eval('STR.ko.maps')[3]=='수염 고개 내리막'&&e.eval('STR.ko.maps')[4]=='수염 고개 오르막'&&e.eval('STR.en.maps.length')==5&&e.eval('STR.ko.maps.length')==5,'both modes are named in English and Korean');
  ok(e.eval('MAPS[3].run')==1&&e.eval('MAPS[4].run')==1&&e.eval('MAPS[0].run')===undefined,'maps 3 and 4 are runs; the three loops are not');
  e.byId.go.onclick();cards[3].onclick();ok(e.eval('map')==3&&e.eval('RUN')==1&&e.eval('on')==1&&e.eval('localStorage.jjaemuMap')=='3','picking the Downhill card starts the run on map 3 and remembers the choice');
  e.eval('menu()');
@@ -61,5 +61,5 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
  ok(e.eval('best(3)')>0&&e.eval('best(4)')>0&&e.eval('best(0)')==0,'each direction keeps its own best time, and the loops are untouched');
  e.eval('buildTrack(0)');e.eval('reset()');ok(e.eval('RUN')==0&&e.eval('W')==15&&e.eval('LAKE')>0&&e.eval('MT')===null&&e.eval('LAPS')==3,'back on a loop: 15 m road, lake, three laps');
  for(let i=0;i<6;i++)e.eval(`buildTrack(${[3,0,4,1,3,2][i]})`);const lk=e.leaks();
- ok(!lk.materialsNeverDisposed&&!lk.geometriesNeverDisposed&&!lk.instancedNeverDisposed,'switching between Akina and the loops leaks nothing');
+ ok(!lk.materialsNeverDisposed&&!lk.geometriesNeverDisposed&&!lk.instancedNeverDisposed,'switching between Whisker Pass and the loops leaks nothing');
 })().catch(x=>{console.error('FAILURE',x.stack||x);process.exit(1)});

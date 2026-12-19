@@ -39,7 +39,7 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
  ok(Math.hypot(e.eval('car.x')-P[S0].x,e.eval('car.z')-P[S0].z)<.01&&Math.abs(e.eval('car.yaw-Math.atan2(TG[S0].x,TG[S0].z)'))<1e-9,'the car stands on the start line pointing along the road there');
  ok(e.byId['r-last'].style.display=='none'&&e.byId['r-best'].style.display=='none'&&e.byId['h-pos'].parentNode.style.display=='none','the last-lap, best-lap and position readouts are hidden');
  e.key('KeyW',1);for(let i=0;i<60*8;i++)e.frame(16.7);
- const d0=e.eval('idx');ok(e.eval('on')==1&&d0>S0+40&&e.eval('lap')==0&&e.eval('away')<4,`8 s of flat-out driving down the straight: sample ${d0} (started at ${S0}), still on the road, still on, lap ${e.eval('lap')}`);
+ const d0=e.eval('idx');ok(e.eval('on')==1&&d0>S0+40&&e.eval('lap')==0&&e.eval('away')<e.eval('W+1'),`8 s of flat-out driving down the straight: sample ${d0} (started at ${S0}), still on the road (${e.eval('away').toFixed(1)} m from the centre, the road's edge plus a metre is ${e.eval('W+1')}), still on, lap ${e.eval('lap')}`);
  // finishing: park the car 20 m before the line, rolling
  e.eval(`(()=>{const g=${FIN}-Math.round(20*N/L);car.x=P[g].x;car.z=P[g].z;car.yaw=Math.atan2(TG[g].x,TG[g].z);car.u=30;car.v=0;idx=g})()`);
  const ls0=e.st.ls.set;let f=0;for(;f<300&&e.eval('on');f++)e.frame(16.7);

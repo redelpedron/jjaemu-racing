@@ -2,10 +2,10 @@
 //~ Classic script: all of src/js/game/*.js share one scope and run in the order index.html lists them.
 let car,met,oob=0,drafting=0,carKind=0;try{carKind=+localStorage.jjaemuCar%3||0}catch(e){}
 const STR={
-en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',pause:'Pause',paused:'Paused',resume:'Resume',restart:'Restart race',tracks:'Select track',quit:'Quit to main menu',pick:'Pick a track',back:'Back',maps:['Catnip Lake','Kitty Ears','Fishy Treat','Akina Downhill','Akina Uphill'],again:'Race again',jump:'Jump',flip:'Flip orientation',
+en:{title:'Jjaemu Racing',sub:'3 laps. Hold W to drive. Jump while holding A or D to drift.',start:'Start race',pause:'Pause',paused:'Paused',resume:'Resume',restart:'Restart race',tracks:'Select track',quit:'Quit to main menu',pick:'Pick a track',back:'Back',maps:['Catnip Lake','Kitty Ears','Fishy Treat','Whisker Pass Downhill','Whisker Pass Uphill'],again:'Race again',jump:'Jump',flip:'Flip orientation',
 h_lap:'Lap',h_pos:'Pos',h_cur:'Current lap',h_last:'Last lap',h_best:'Best lap',h_gear:'Gear',h_thr:'Throttle',best:t=>`Best ${t}s`,ready:n=>`Get ready… ${n}`,wrong:'Wrong way! Turn around',off:'Off track!',
 done:(p,t)=>`Finished ${p}${['st','nd','rd','th'][p-1]} in ${t} seconds`},
-ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',pause:'일시정지',paused:'일시정지',resume:'계속하기',restart:'다시 시작',tracks:'코스 선택',quit:'메인 메뉴로',pick:'코스를 골라 주세요',back:'뒤로',maps:['캣닢 호수','냥이 귀 고개','생선 간식 길','아키나 내리막','아키나 오르막'],again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
+ko:{title:'째무 레이싱',sub:'3바퀴 레이스! W로 달리고, A나 D를 누른 채 점프하면 드리프트!',start:'레이스 시작',pause:'일시정지',paused:'일시정지',resume:'계속하기',restart:'다시 시작',tracks:'코스 선택',quit:'메인 메뉴로',pick:'코스를 골라 주세요',back:'뒤로',maps:['캣닢 호수','냥이 귀 고개','생선 간식 길','수염 고개 내리막','수염 고개 오르막'],again:'다시 달리기',jump:'점프',flip:'화면 방향 전환',
 h_lap:'랩',h_pos:'순위',h_cur:'현재 랩',h_last:'직전 랩',h_best:'최고 랩',h_gear:'기어',h_thr:'스로틀',best:t=>`최고 ${t}초`,ready:n=>`준비… ${n}`,wrong:'역주행이에요! 방향을 돌리세요',off:'트랙을 벗어났어요!',
 done:(p,t)=>`${p}위로 완주! 기록 ${t}초`}};
 Object.assign(STR.en,{done_run:t=>`Run complete in ${t} seconds`,oob:n=>`Out of bounds! Back to the track in ${n}`,cars:['Classic · RWD','Chonk · AWD','Kitten · FWD'],car:'Car',sky:['Sunny','Cloudy','Rain','Drying'],draft:'Slipstream',aid:o=>`Racing line: ${o?'On':'Off'}`});

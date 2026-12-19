@@ -3,8 +3,8 @@ const {create}=require('./harness');
 const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
 (async()=>{const e=create();for(let i=0;i<4;i++){await e.tick();e.frame(16)}
  e.eval(`globalThis.__env={air:false,slope:0,side:0,vert:0,wet:0,temp:34,wind:0,draft:0,surf:()=>({mu:1,drag:0,bump:0})};
- // how far the car's body still reaches past the rail's face after rail() has run (should be ~0)
- globalThis.__over=g=>{const dx=car.x-P[g].x,dz=car.z-P[g].z,d=Math.hypot(dx,dz),rx=dx/d,rz=dz/d,sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);return d+1.15*Math.abs(rx*cs-rz*sn)+2.2*Math.abs(rx*sn+rz*cs)-RI};
+ // how far the car's body still reaches past the rail's face after rail() has run (should be ~0), measured the way rail() measures it
+ globalThis.__over=g=>{const[fx,fz]=railFoot(g),dx=car.x-fx,dz=car.z-fz,d=Math.hypot(dx,dz),rx=dx/d,rz=dz/d,sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);return d+1.15*Math.abs(rx*cs-rz*sn)+2.2*Math.abs(rx*sn+rz*cs)-RI};
  // the straightest stretch of any track (smallest heading change over the next 150 m): impacts measured there are really at the stated angle
  globalThis.__straight=()=>{let best=null;for(let m=0;m<3;m++){buildTrack(m);for(let i=0;i<N;i++){const a=Math.atan2(TG[i].x,TG[i].z);let w=0;for(let k=10;k<=110;k+=10){const j=(i+k)%N;let d=Math.abs(Math.atan2(TG[j].x,TG[j].z)-a);if(d>Math.PI)d=2*Math.PI-d;w=Math.max(w,d)}if(!best||w<best.w)best={m,i,w}}}return best};
  // 3 s at full throttle starting 12 m off the centre of that stretch, pointing at the rail at ang radians relative to the road
@@ -31,4 +31,18 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
    if(![car.x,car.z,car.u,car.v,car.yaw,car.r].every(Number.isFinite)){nan=true;break}}
   return{done:false,T,worst,nan}}`);
  for(const m of[0,1])for(const side of[1,-1]){const h=e.eval(`__hug(${m},${side})`);ok(h.done&&!h.nan&&h.worst<.06,`track ${m}, hugging the ${side>0?'left':'right'} rail flat out: ${h.done?'lap in '+h.T.toFixed(0)+' s':'DID NOT FINISH'}, worst overlap ${h.worst.toFixed(3)} m`)}
+})().catch(x=>{console.error('FAILURE',x.stack||x);process.exit(1)});
+// Narrow roads (the 9 m mountain runs): the rail is measured from the centreline itself, not from the nearest road sample ~2.7 m away,
+// so driving alongside a rail is not a string of impacts, and a hit there costs what the same hit costs on a wide loop.
+(async()=>{const e=create();for(let i=0;i<4;i++){await e.tick();e.frame(16)}
+ e.eval(`globalThis.__env={air:false,slope:0,side:0,vert:0,wet:0,temp:34,wind:0,draft:0,surf:()=>({mu:1,drag:0,bump:0})}`);
+ // parked against the rail, pointing along the road, at every sample of the run: rail() should find nothing to push against
+ const ph=e.eval(`buildTrack(3);let n=0,m=0;for(let i=S0+2;i<FIN-2;i+=3)for(const sd of[1,-1]){const t=TG[i],o=(RI-1.15-.05)*sd;car=newCar(0);car.x=(P[i].x+P[i+1].x)/2+o*t.z;car.z=(P[i].z+P[i+1].z)/2-o*t.x;
+  car.yaw=Math.atan2(t.x+TG[i+1].x,t.z+TG[i+1].z);car.u=30;rail(nearest(),1/240);m++;if(car.u<29.9||Math.abs(car.v)>.1)n++}[n,m]`);
+ ok(ph[0]<=ph[1]*.02,`mountain road: a car alongside the rail, pointing along the road, is left alone (${ph[0]} phantom hits in ${ph[1]} spots)`);
+ e.eval(`globalThis.__hit2=(m,ang,u0)=>{buildTrack(m);let best=null;for(let i=50;i<N-150;i++){const a=Math.atan2(TG[i].x,TG[i].z);let w=0;for(let k=5;k<=60;k+=5){let d=Math.abs(Math.atan2(TG[i+k].x,TG[i+k].z)-a);if(d>Math.PI)d=2*Math.PI-d;w=Math.max(w,d)}if(!best||w<best.w)best={i,w}}
+  const i0=best.i,off=W-2;car=newCar(0);car.tires.forEach(t=>t.t=85);car.x=P[i0].x+off*TG[i0].z;car.z=P[i0].z-off*TG[i0].x;car.yaw=Math.atan2(TG[i0].x,TG[i0].z)+ang;car.u=u0;drift=charge=0;railMeowAt=-1e4;
+  let hit=-1,minU=99;for(let s=0;s<240*3;s++){const g=nearest();stepCar(car,{throttle:1,brake:0,steer:0,drift:0,boost:0},__env,1/240);const u=car.u;rail(g,1/240);if(hit<0&&car.u<u-.01)hit=s;if(hit>=0){minU=Math.min(minU,car.u);if(s-hit>240)break}}return minU}`);
+ for(const[a,u]of[[.1,30],[.35,50]]){const narrow=e.eval(`__hit2(3,${a},${u})`),wide=e.eval(`__hit2(0,${a},${u})`);
+  ok(narrow>wide*.85,`a ${(a*57.3).toFixed(0)} degree hit at ${u*3.6|0} km/h costs about the same on the mountain road (down to ${narrow.toFixed(0)} m/s) as on a loop (${wide.toFixed(0)} m/s)`)}
 })().catch(x=>{console.error('FAILURE',x.stack||x);process.exit(1)});

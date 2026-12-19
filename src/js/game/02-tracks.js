@@ -9,12 +9,12 @@ const MAPS=[
 // longer laps: the layouts are scaled up; hills are [position along lap, height, radius]
 const HILLS=[[[.18,9,60],[.52,7,55],[.8,8,60]],[[.25,8,60],[.55,10,70],[.82,6,50]],[[.2,7,55],[.45,9,60],[.75,8,55]]];
 MAPS.forEach((m,i)=>{m.pts=m.pts.map(a=>[a[0]*1.7,a[1]*1.7]);m.pond=m.pond.map(a=>a*1.7);m.hills=HILLS[i]});
-// Akina: a mountain road, run from the summit down or from the bottom up. One road for both, written as straights and bends:
+// Whisker Pass: a mountain road, run from the summit down or from the bottom up. One road for both, written as straights and bends:
 // ['S',metres,grade%] and ['L'|'R',degrees,radius,grade%] (a negative grade is downhill), starting heading +z (L turns toward +x, the driver's left).
 // It is built to the car's size, not the loops': 9 m wide for a 2.3 m car, wide switchbacks (50 m radius) leading into five consecutive 24 m hairpins, 2.65 km
-// with a 185 m drop (7% on average, 9% in the hairpins), folded to fit in about 660 x 360 m. The layout is authored from the road's documented features, not surveyed
-// from a map: replace AKINA with a traced centreline (same [x,z,height] points) to make it exact. Stretches that run side by side must stay 2*(W+BENCH+CUT) = 45 m apart.
-const AKINA=[['S',15,-2], // lead-in
+// with a 185 m drop (7% on average, 9% in the hairpins), folded to fit in about 660 x 360 m. The layout is authored by hand, not surveyed
+// from a map: replace WHISKER_PASS with a traced centreline (same [x,z,height] points) to make it exact. Stretches that run side by side must stay 2*(W+BENCH+CUT) = 45 m apart.
+const WHISKER_PASS=[['S',15,-2], // lead-in
 ['S',30,-5],['R',20,140,-5],['S',15,-5],['L',40,110,-5],['S',15,-5],['R',20,140,-5],['S',30,-5],['L',180,50,-6], // the summit, then the first switchback
 ['S',25,-7],['L',18,160,-7],['S',15,-7],['R',36,130,-7],['S',15,-7],['L',18,160,-7],['S',25,-7],['R',180,50,-7],
 ['S',25,-8],['R',20,130,-8],['S',15,-8],['L',40,90,-8],['S',15,-8],['R',20,130,-8],['S',25,-8],['L',180,50,-8],
@@ -26,7 +26,7 @@ function trace3(spec,y0){let x=0,z=0,h=0,y=y0;const pts=[[x,z,y]];
 for(const[k,a,b,c]of spec){const arc=k!='S',len=arc?a*Math.PI/180*b:a,g=(arc?c:b)/100,sg=k=='L'?1:-1,n=Math.max(1,Math.ceil(len/(arc?10:30))),ds=len/n; // a control point every 10 m round a bend, 30 m on a straight
 for(let i=0;i<n;i++){const dh=arc?sg*ds/b:0;h+=dh/2;x+=Math.sin(h)*ds;z+=Math.cos(h)*ds;h+=dh/2;y+=g*ds;pts.push([+x.toFixed(2),+z.toFixed(2),+y.toFixed(2)])}}
 return pts}
-{const down=trace3(AKINA,215);MAPS.push({run:1,w:4.5,lead:15,tail:25,pts:down},{run:1,w:4.5,lead:25,tail:15,pts:down.slice().reverse()})} // up: the same road backwards, so its lead-in and run-off swap
+{const down=trace3(WHISKER_PASS,215);MAPS.push({run:1,w:4.5,lead:15,tail:25,pts:down},{run:1,w:4.5,lead:25,tail:15,pts:down.slice().reverse()})} // up: the same road backwards, so its lead-in and run-off swap
 // A map with run:1 is a point-to-point road (one car, one run, no laps): an open curve with a finish line, instead of a closed loop.
 // lead/tail: metres of road before the start line and after the finish line.
 // pts are [x,z] or, for a road with hills, [x,z,height]
