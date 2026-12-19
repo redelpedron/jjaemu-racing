@@ -68,9 +68,12 @@ const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttrib
 if(opts.shade)g.setAttribute('color',new T.Float32BufferAttribute(cl,3));g.setIndex(ix);g.computeVertexNormals();
 const par={color,side:2};if(opts.map)par.map=opts.map;if(opts.shade)par.vertexColors=true;const m=new T.MeshLambertMaterial(par);mesh(g,m);return m}
 // Red and white kerbs along both edges (3 m stripes). Each stretch has its own vertices so the stripes are sharp; they reach a little under the asphalt, so there is no seam.
-function kerbs(){const pos=[],col=[],ix=[],red=[.86,.2,.18],white=[.96,.93,.88];
-for(const s of[-1,1])for(let i=0;i<N;i++){const c=(i>>1)&1?red:white,base=pos.length/3;
-for(const[ii,o]of[[i,W-.3],[i,W+1.2],[i+1,W-.3],[i+1,W+1.2]]){const t=TG[wrapI(ii)],p=P[wrapI(ii)],x=p.x+t.z*o*s,z=p.z-t.x*o*s;pos.push(x,H(x,z)+.07,z);col.push(...c)}
+// A mountain run is a narrow road between two rails, where full-length kerbs were most of what you saw: there they are only on the tight bends (where the road turns
+// more than 40 degrees over 37 m: a third of the road), a third narrower and in softer colours.
+function kerbs(){const pos=[],col=[],ix=[],red=RUN?[.66,.33,.3]:[.86,.2,.18],white=RUN?[.82,.8,.76]:[.96,.93,.88],out=RUN?W+.7:W+1.2,
+bend=i=>{const a=TG[wrapI(Math.max(0,i-7))],b=TG[wrapI(i+7)];return a.x*b.x+a.z*b.z<Math.cos(.7)};
+for(const s of[-1,1])for(let i=0;i<N;i++){if(RUN&&!bend(i))continue;const c=(i>>1)&1?red:white,base=pos.length/3;
+for(const[ii,o]of[[i,W-.3],[i,out],[i+1,W-.3],[i+1,out]]){const t=TG[wrapI(ii)],p=P[wrapI(ii)],x=p.x+t.z*o*s,z=p.z-t.x*o*s;pos.push(x,H(x,z)+.07,z);col.push(...c)}
 ix.push(base,base+1,base+2,base+1,base+3,base+2)}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
 mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:2}))}

@@ -30,7 +30,7 @@ ok(JSON.stringify(tags)==JSON.stringify(onDisk),`index.html loads all ${onDisk.l
  const names=[...ld.matchAll(/\['(btn-[\w-]+|engine-[\w.]+|sound_[\w.-]+)'/g)].map(m=>m[1]);
  const lp=names.map(n=>n.startsWith('btn-')?`assets/images/${n}.webp`:`assets/audio/${n}`).concat(['en','ko'].flatMap(l=>[`assets/images/logo-${l}.webp`,`assets/images/btn-jump-${l}.webp`]),lit);
  const bad2=lp.filter(u=>!exists(path.join(ROOT,u)));ok(lp.length>=20&&!bad2.length,`loading screen: all ${lp.length} files it preloads exist${bad2.length?' - MISSING: '+bad2.join(', '):''}`);
- // no stale references to the old flat layout in the README, the code or the tests (docs/CODE-REVIEW.md mentions game.js on purpose: it describes the old file)
+ // no stale references to the old flat layout in the README, the code or the tests (docs/ is left out: it may describe old files)
  const stale=[];for(const f of['README.md','package.json',...fs.readdirSync(path.join(ROOT,'tests')).filter(f=>f!=='structure.test.js').map(f=>'tests/'+f),...tags,'src/js/loader.js','src/js/physics.js','src/js/racingline.js']){const t=fs.readFileSync(path.join(ROOT,f),'utf8');for(const m of t.matchAll(/(?<![\w/.-])(game\.js|LICENSE-engine-audio\.txt)(?![\w-])/g))stale.push(f+': '+m[1])}
  ok(!stale.length,'no references to the old game.js or LICENSE-engine-audio.txt'+(stale.length?' - '+stale.slice(0,4).join('; '):''));
 })().catch(x=>{console.error('FAILURE',x.stack||x);process.exit(1)});
