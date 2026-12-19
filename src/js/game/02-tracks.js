@@ -9,8 +9,9 @@ const MAPS=[
 // longer laps: the layouts are scaled up; hills are [position along lap, height, radius]
 const HILLS=[[[.18,9,60],[.52,7,55],[.8,8,60]],[[.25,8,60],[.55,10,70],[.82,6,50]],[[.2,7,55],[.45,9,60],[.75,8,55]]];
 MAPS.forEach((m,i)=>{m.pts=m.pts.map(a=>[a[0]*1.7,a[1]*1.7]);m.pond=m.pond.map(a=>a*1.7);m.hills=HILLS[i]});
-const N=1000,W=15,curve=m=>new T.CatmullRomCurve3(MAPS[m].pts.map(a=>V(a[0],0,a[1])),true);
-let map=0,path,P,L,mp,road,TG,cells; // TG: the road's tangent at each of the N samples, cells: which samples lie in each 20 m square
+const N=1000,curve=m=>new T.CatmullRomCurve3(MAPS[m].pts.map(a=>V(a[0],0,a[1])),true);
+let W=15,map=0,path,P,L,mp,road,TG,cells; // W: the road's half-width in metres, set per track from MAPS[m].w (15 unless a map says otherwise)
+// TG: the road's tangent at each of the N samples, cells: which samples lie in each 20 m square
 try{map=+localStorage.jjaemuMap||0}catch(e){}
 if(!MAPS[map])map=0;
 // map coordinates on a 240x240 canvas, used by the minimap and the track previews

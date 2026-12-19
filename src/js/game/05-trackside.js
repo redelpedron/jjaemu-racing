@@ -1,7 +1,7 @@
 //~ 05-trackside.js: rails, skid marks and the racing-line ribbon (all built with the track).
 //~ Classic script: all of src/js/game/*.js share one scope and run in the order index.html lists them.
 // Rails and racing line. buildTrack builds both with the track.
-const RL=W+1.7,RI=RL-.45; // rail centre and its inner face, metres from the centreline (the road is W wide each side)
+let RL=W+1.7,RI=RL-.45; // rail centre and its inner face, metres from the centreline (the road is W wide each side); buildTrack redoes them for each track's W
 let showLine=true,LM,LG,LV,LK=0; // LM: the line's tinted body, LG: its highlightstry{showLine=localStorage.jjaemuLine!=='0'}catch(e){} // the racing line is on unless switched off in the pause menu
 // Cushioned rails on cat-ear posts along both road edges. Where the road bends tighter than the rail offset (the hairpins) the inner
 // rail would fold back across the road, so a rail point is kept only if no part of the centreline is closer to it than RL.
@@ -47,7 +47,7 @@ if(hi>=0){const a=skidMesh.geometry.attributes.position;a.updateRange.offset=lo*
 // The racing line: a ribbon along the path from racingline.js, drawn over a doubled copy of the lap so the visible stretch can run past
 // the start line. Only a window just ahead of the car is drawn (setDrawRange); lineFx() colours it every frame.
 const lineCache={}; // the solved line per track: it depends only on the track, so coming back to one costs nothing
-function buildLineMesh(){const ln=lineCache[map]??=buildLine(P),v=[],ix=[],uv=[];LV=ln.v;LK=Math.ceil(280*N/L);
+function buildLineMesh(){const ln=lineCache[map]??=buildLine(P,{...LINE,WM:Math.min(LINE.WM,W-2.2)}),v=[],ix=[],uv=[];LV=ln.v;LK=Math.ceil(280*N/L);
 for(let s=0;s<=2*N;s++){const i=s%N,p=P[i],n=ln.n[i];for(const k of[-1.15,1.15]){const o=ln.e[i]+k,x=p.x+n[0]*o,z=p.z+n[1]*o;v.push(x,H(x,z)+.22,z);uv.push(k<0?0:1,s*L/N/14)}}
 for(let s=0;s<2*N;s++){const a=2*s;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(v.length),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);

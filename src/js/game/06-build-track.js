@@ -1,6 +1,6 @@
 //~ 06-build-track.js: buildTrack(): builds the terrain, mountains, lake, road, trees, grass and start grid for one track.
 //~ Classic script: all of src/js/game/*.js share one scope and run in the order index.html lists them.
-function buildTrack(m){map=m;const[px,pz]=pondC=MAPS[m].pond;
+function buildTrack(m){map=m;W=MAPS[m].w||15;RL=W+1.7;RI=RL-.45;const[px,pz]=pondC=MAPS[m].pond;
 if(world){world.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of[].concat(o.material||[]))if(!KEEP.has(m))m.dispose()});S.remove(world)} // materials and instanced buffers too, or every track switch leaks them
 world=new T.Group;S.add(world);
 path=curve(m);path.arcLengthDivisions=2000;P=path.getSpacedPoints(N).slice(0,N);L=path.getLength();mp=fit(P);road=trace(P,mp);TG=P.map((_,i)=>path.getTangentAt(i/N));indexRoad();
