@@ -49,7 +49,6 @@ const sq=W/6,box=new T.BoxGeometry(sq,.1,2),chk=[0xffffff,0x222222].map(c=>new T
 if(RUN)for(const g of[S0,FIN]){const p=P[g],t=TG[g];go.rotation.y=Math.atan2(t.x,t.z);for(let i=-6;i<6;i++){go.position.set(p.x+t.z*(i*sq+sq/2),H(p.x,p.z)+.12,p.z-t.x*(i*sq+sq/2));go.updateMatrix();chk[i&1].setMatrixAt(nchk[i&1]++,go.matrix)}} // squares along the road's own sideways direction
 else for(let i=-6;i<6;i++){go.position.set(P[0].x+i*sq+sq/2,.12,P[0].z);go.updateMatrix();chk[i&1].setMatrixAt(nchk[i&1]++,go.matrix)}
 for(const m of chk){m.frustumCulled=false;world.add(m)}
-buildRails();if(RUN)LM=null;else buildLineMesh(); // a run has no racing line yet
-buildSkids()}
+buildRails();buildLineMesh();buildSkids()}
 buildTrack(map);window.loadStep?.(.4);
 

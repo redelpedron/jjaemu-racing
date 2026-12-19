@@ -1,5 +1,5 @@
 // Racing line for the pause-menu helper. Pure maths (no three.js, no DOM), so it also runs in Node.
-// buildLine(P): P is the closed centreline as samples {x,z}. Returns, per sample:
+// buildLine(P[,o]): P is the closed centreline as samples {x,z}; with o.open it is a point-to-point road instead, where the ends do not join. Returns, per sample:
 //   e  sideways offset of the line from the centreline in m (sign matches the normal (t.z,-t.x) that the game uses)
 //   n  that unit normal [x,z]
 //   v  fastest safe speed there in m/s, already counting the braking distance before every corner
@@ -14,7 +14,8 @@ const LINE={
   SLOPE:.4};  // most the line may move sideways per sample, m (about 15 degrees)
 function buildLine(P,o=LINE){
 const N=P.length,n=[],px=new Float64Array(N),pz=new Float64Array(N),nx=new Float64Array(N),nz=new Float64Array(N),
-e=new Float64Array(N),lo=new Float64Array(N),hi=new Float64Array(N),qx=new Float64Array(N),qz=new Float64Array(N),at=i=>(i%N+N)%N;
+e=new Float64Array(N),lo=new Float64Array(N),hi=new Float64Array(N),qx=new Float64Array(N),qz=new Float64Array(N),
+at=o.open?i=>Math.max(0,Math.min(N-1,i)):i=>(i%N+N)%N; // round the loop, or stuck at the ends of an open road (the neighbour past an end is the end itself)
 for(let i=0;i<N;i++){px[i]=P[i].x;pz[i]=P[i].z}
 for(let i=0;i<N;i++){const a=at(i-1),b=at(i+1),l=Math.hypot(px[b]-px[a],pz[b]-pz[a])||1;nx[i]=(pz[b]-pz[a])/l;nz[i]=-(px[b]-px[a])/l;n.push([nx[i],nz[i]])}
 const rad=(ax,az,bx,bz,cx,cz)=>{const A=Math.hypot(bx-ax,bz-az),B=Math.hypot(cx-bx,cz-bz),C=Math.hypot(cx-ax,cz-az),ar=Math.abs((bx-ax)*(cz-az)-(bz-az)*(cx-ax));return ar<1e-6?1e5:A*B*C/(2*ar)};
@@ -32,7 +33,8 @@ const nlo=lo.map(x=>-x);ease(hi,o.SLOPE);ease(nlo,o.SLOPE);for(let i=0;i<N;i++)l
 // the widest arcs the road allows. (A single point alone can't improve a smooth curve, which is why a one-level version stays put.)
 let M=o.LEVELS[0][0],C=Math.ceil(N/M),c=new Float64Array(C);const cr=(p0,p1,p2,p3,u)=>p1+.5*u*(p2-p0+u*(2*p0-5*p1+4*p2-p3+u*(3*(p1-p2)+p3-p0)));
 const ds0=Math.hypot(px[1]-px[0],pz[1]-pz[0]),win=4*Math.max(...o.LEVELS.map(l=>l[0]))+13,wx=new Float64Array(win),wz=new Float64Array(win);
-const lineAt=i=>{i=at(i);const f=i/M,j=Math.floor(f),u=f-j,x=cr(c[(j+C-1)%C],c[j%C],c[(j+1)%C],c[(j+2)%C],u);return Math.max(lo[i],Math.min(hi[i],x))};
+const cc=k=>c[o.open?Math.max(0,Math.min(C-1,k)):(k%C+C)%C],
+lineAt=i=>{i=at(i);const f=i/M,j=Math.floor(f),u=f-j,x=cr(cc(j-1),cc(j),cc(j+1),cc(j+2),u);return Math.max(lo[i],Math.min(hi[i],x))};
 // Estimated time over the stretch control point j can move, plus the curvature stencil around it. This is the hot loop (thousands of
 // calls), so it works on preallocated arrays with plain sqrt instead of allocating points and calling Math.hypot.
 const cost=j=>{const s0=j*M-2*M-6,len=4*M+13;

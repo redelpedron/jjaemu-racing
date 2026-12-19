@@ -47,9 +47,10 @@ if(hi>=0){const a=skidMesh.geometry.attributes.position;a.updateRange.offset=lo*
 // The racing line: a ribbon along the path from racingline.js, drawn over a doubled copy of the lap so the visible stretch can run past
 // the start line. Only a window just ahead of the car is drawn (setDrawRange); lineFx() colours it every frame.
 const lineCache={}; // the solved line per track: it depends only on the track, so coming back to one costs nothing
-function buildLineMesh(){const ln=lineCache[map]??=buildLine(P,{...LINE,WM:Math.min(LINE.WM,W-2.2)}),v=[],ix=[],uv=[];LV=ln.v;LK=Math.ceil(280*N/L);
-for(let s=0;s<=2*N;s++){const i=s%N,p=P[i],n=ln.n[i];for(const k of[-1.15,1.15]){const o=ln.e[i]+k,x=p.x+n[0]*o,z=p.z+n[1]*o;v.push(x,H(x,z)+.22,z);uv.push(k<0?0:1,s*L/N/14)}}
-for(let s=0;s<2*N;s++){const a=2*s;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
+function buildLineMesh(){const ln=lineCache[map]??=buildLine(P,{...LINE,WM:Math.min(LINE.WM,W-2.2),open:!!RUN}),v=[],ix=[],uv=[];LV=ln.v;LK=Math.ceil(280*N/L);
+const R=RUN?N:2*N+1; // pairs of vertices: a run's line is the road once; a loop's is the lap twice, so the lit stretch can run on past the start line
+for(let s=0;s<R;s++){const i=s%N,p=P[i],n=ln.n[i];for(const k of[-1.15,1.15]){const o=ln.e[i]+k,x=p.x+n[0]*o,z=p.z+n[1]*o;v.push(x,H(x,z)+.22,z);uv.push(k<0?0:1,s*L/N/14)}}
+for(let s=0;s<R-1;s++){const a=2*s;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(v.length),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
 LM=mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:2,map:glass.body,transparent:true,depthWrite:false}));LM.renderOrder=2;LM.frustumCulled=false;LM.visible=false;
 // the highlights: the same ribbon again (sharing its positions, UVs and triangles, with its own colours: the line's colour made lighter), adding light

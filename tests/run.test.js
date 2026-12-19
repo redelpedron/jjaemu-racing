@@ -17,7 +17,18 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   for(let k=0;k<ix.length;k+=3)for(const[u,v]of[[0,1],[1,2],[2,0]]){const i=ix[k+u]*3,j=ix[k+v]*3;longest=Math.max(longest,Math.hypot(a[i]-a[j],a[i+1]-a[j+1],a[i+2]-a[j+2]))}}
  ok(scanned>=6&&longest>1&&longest<12,`no triangle edge in the ${scanned} road, kerb, rail and terrain meshes is long (longest ${longest.toFixed(1)} m): they stop at the ends instead of wrapping to the start`);
  ok(e.eval('LAKE')==0&&!meshes().some(m=>m.geometry.args&&m.geometry.args[1]==72),'no lake: no water disc and no sand ring');
- ok(e.eval('LM')===null,'no racing line is built (a later patch adds one)');
+ // the racing line on a run
+ const LM=e.eval('LM');ok(LM&&LM.geometry.attributes.position.count==2*N&&LM.geometry.index.length==6*(N-1),`the racing line covers the road once: ${LM&&LM.geometry.attributes.position.count} vertices, ${LM&&LM.geometry.index.length/6} quads (a loop's covers two laps)`);
+ const ln=e.eval('lineCache[map]'),WMAX=4.5-2.2;let emax=0,bad=0;for(let i=0;i<N;i++){emax=Math.max(emax,Math.abs(ln.e[i]));if(!isFinite(ln.e[i])||!(ln.v[i]>0)||!isFinite(ln.v[i]))bad++}
+ ok(bad==0&&emax<=WMAX+1e-9,`every offset and speed is finite and positive, and the line keeps within ${WMAX.toFixed(1)} m of the centre (max ${emax.toFixed(2)} m)`);
+ const TG=e.eval('TG'),nrm=i=>ln.n[i][0]*TG[i].z+ln.n[i][1]*-TG[i].x;
+ ok(nrm(0)>.99&&nrm(N-1)>.99,`the line's sideways direction at both ends of the road is the road's own (${nrm(0).toFixed(4)}, ${nrm(N-1).toFixed(4)}), not skewed by treating the far end as the neighbour`);
+ // the lit window: it follows the car and stops with the road, never past the end of the index or colour buffers
+ let wok=true,why='';for(const ix of[0,1,N>>1,N-30,N-6,N-3,N-2,N-1]){const f0=e.st.uploads.floats;e.eval(`on=1;count=0;showLine=true;spd=30;idx=${ix};lineFx()`);
+  const dr=LM.geometry.drawRange,col=LM.geometry.attributes.color,up=e.st.uploads.floats-f0,off=col.updateRange.offset,iq=LM.geometry.index.length; // the mock resets updateRange.count once uploaded, so the count is read from its upload tally
+  if(!(dr.start>=0&&dr.count>=0&&dr.start+dr.count<=iq&&off>=0&&up>0&&off+up<=col.array.length)){wok=false;why+=` idx ${ix}: draw ${dr.start}+${dr.count}/${iq}, upload ${off}+${up}/${col.array.length};`}}
+ ok(wok,'wherever the car is, from the start to the last sample, the lit window and its colour upload stay inside the buffers'+why);
+ e.eval('on=0');
  const chk=inst().filter(x=>x.geometry.args&&x.geometry.args[1]==.1),cnt=chk.reduce((s,x)=>s+x.mats.length,0);
  ok(cnt==24,`start and finish grids: ${cnt} squares in the two colours`);
  const at=[];for(const x of chk)for(const t of x.mats)at.push(t.p);const near=i=>at.filter(p=>Math.hypot(p[0]-P[i].x,p[2]-P[i].z)<6).length;

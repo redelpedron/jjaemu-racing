@@ -40,7 +40,7 @@ class O3{constructor(){this.children=[];this.parent=null;this.visible=true;this.
  add(...o){for(const c of o){c.parent=this;this.children.push(c)}return this}remove(o){const i=this.children.indexOf(o);if(i>=0)this.children.splice(i,1)}
  traverse(f){f(this);for(const c of this.children)c.traverse(f)}updateMatrix(){this.matrix={p:[this.position.x,this.position.y,this.position.z],s:[this.scale.x,this.scale.y,this.scale.z]}}lookAt(){}}
 const tris=g=>g.tris??(g.index?g.index.length/3:g.attributes?.position?g.attributes.position.count/3:0);
-class Geo{constructor(){this.attributes={};this.index=null;st.geos.add(this)}setAttribute(n,a){this.attributes[n]=a;return this}setIndex(i){this.index=i;this.tris=i.length/3}computeVertexNormals(){}rotateX(){}translate(){}setDrawRange(){}dispose(){st.disposedGeo.add(this)}}
+class Geo{constructor(){this.attributes={};this.index=null;st.geos.add(this)}setAttribute(n,a){this.attributes[n]=a;return this}setIndex(i){this.index=i;this.tris=i.length/3}computeVertexNormals(){}rotateX(){}translate(){}setDrawRange(s,c){this.drawRange={start:s,count:c}}dispose(){st.disposedGeo.add(this)}}
 class Attr{constructor(a,s){this.array=a instanceof Float32Array?a:Float32Array.from(a);this.itemSize=s;this.count=this.array.length/s;this._nu=false;this.updateRange={offset:0,count:-1}}
  set needsUpdate(v){if(v){this._nu=true;if(this.updateRange.count===-1){st.uploads.full++;st.uploads.floats+=this.array.length}else{st.uploads.partial++;st.uploads.floats+=this.updateRange.count;this.updateRange.count=-1}}}
  getX(i){return this.array[i*3]}getY(i){return this.array[i*3+1]}getZ(i){return this.array[i*3+2]}setY(i,v){this.array[i*3+1]=v}}
