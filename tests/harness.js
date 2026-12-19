@@ -108,4 +108,13 @@ return{ctx,win,st,byId,document,all,frame,eval:eval_,key,tick,bootMs,raf,THREE,
   return{drawCalls:calls,triangles:Math.round(t),sceneMeshes:reach.size,uniqueGeometries:geos.size,uniqueMaterials:mats.size}},
  leaks(){const live=new Set,liveG=new Set,liveI=new Set;eval_('S').traverse(o=>{if(o.material)live.add(o.material);if(o.geometry)liveG.add(o.geometry);if(o.isInstancedMesh)liveI.add(o)});
   return{materialsNeverDisposed:[...st.mats].filter(m=>!live.has(m)&&!st.disposedMat.has(m)).length,geometriesNeverDisposed:[...st.geos].filter(g=>!liveG.has(g)&&!st.disposedGeo.has(g)).length,instancedNeverDisposed:[...st.inst].filter(i=>!liveI.has(i)&&!st.instDisposed.has(i)).length}}}}
-module.exports={create,readGame,ROOT,SCRIPTS};
+// The drawn terrain of the track that is built now, as a function: meshY(x,z) is the height of the terrain triangle under (x,z) (NaN if none),
+// found by hashing the triangles into 5 m squares. For checking that the ground stays under the road ribbons, which sit only centimetres above the true ground.
+function terrainProbe(e){const geos=[];e.eval('world').traverse(o=>{if(o.geometry&&!o.isInstancedMesh&&o.geometry.attributes.position)geos.push(o)});
+ geos.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count);
+ const T=geos[0].geometry,pa=T.attributes.position.array,ix=T.index.array||T.index,CS=5,hash=new Map(),key=(a,b)=>a*100003+b;
+ for(let t=0;t<ix.length;t+=3){const v=[0,1,2].map(k=>ix[t+k]*3),xs=v.map(i=>pa[i]),zs=v.map(i=>pa[i+2]);
+  for(let a=Math.floor(Math.min(...xs)/CS);a<=Math.floor(Math.max(...xs)/CS);a++)for(let b=Math.floor(Math.min(...zs)/CS);b<=Math.floor(Math.max(...zs)/CS);b++){const k=key(a,b);(hash.get(k)||hash.set(k,[]).get(k)).push(t)}}
+ return{meshY:(x,z)=>{for(const t of hash.get(key(Math.floor(x/CS),Math.floor(z/CS)))||[]){const i=[0,1,2].map(k=>ix[t+k]*3),[ax,az,bx,bz,cx,cz]=[pa[i[0]],pa[i[0]+2],pa[i[1]],pa[i[1]+2],pa[i[2]],pa[i[2]+2]];
+  const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz),l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,l3=1-l1-l2;if(l1>=-1e-9&&l2>=-1e-9&&l3>=-1e-9)return l1*pa[i[0]+1]+l2*pa[i[1]+1]+l3*pa[i[2]+1]}return NaN}}}
+module.exports={create,readGame,terrainProbe,ROOT,SCRIPTS};

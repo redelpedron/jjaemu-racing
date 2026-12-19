@@ -32,7 +32,8 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 
 ## The race
 
-- Three tracks to pick from (Catnip Lake, Kitty Ears, Fishy Treat), each with its own best time
+- Three loop tracks to pick from (Catnip Lake, Kitty Ears, Fishy Treat), each with its own best time
+- Two mountain runs, Akina Downhill and Akina Uphill: the same 2.65 km road driven from the summit to the bottom or from the bottom to the summit. One car alone against the clock, no laps and no lake. The road is 9 m wide for the 2.3 m car (the loops are 30 m wide), with five consecutive 24 m hairpins, a 185 m drop (7% on average, 9% in the hairpins) and the road cut as a level bench into the hillside. Each direction has its own best time
 - Wind streaks and an edge blur above 90% of top speed
 - Three laps against three rival Jjaemus
 - 5-speed automatic gearbox and engine sound
@@ -68,6 +69,7 @@ The colour is your speed against that safe speed: green up to 90%, amber at 100%
 - Anything repeated many times is an instanced mesh, not one mesh each: trees, mountains, start squares, rail posts, grass. A mesh per tree meant about 700 draw calls a frame; it is about 80 now. The tree leaf shader reads `instanceMatrix`, so it can only be used on an `InstancedMesh`.
 - Anything that lives with a track (geometry, materials, instanced buffers) is freed in `buildTrack`. Materials shared by every track go in `KEEP`.
 - `TG` holds the road's tangent at each sample and `roadNear()` answers "is this spot near the road" from a grid. Use them instead of `path.getTangentAt` or scanning `P` in anything that runs per sample or per frame.
+- A map with `run:1` is a point-to-point road (an open spline, one car, a finish line) instead of a loop; `w` is its half-width and `lead`/`tail` the road before the start and after the finish. Control points `[x, z, height]` make it a mountain road. Code that walks the road goes through `wrapI` so it clamps at the ends instead of wrapping. `AKINA` in `02-tracks.js` is written as straights and bends and turned into control points by `trace3`; replace it with a traced centreline to make the road exact. Roads that run side by side need 45 m between them (`BENCH`, `CUT` in `04-terrain.js`).
 - The minimap road is drawn once per track into `roadImg`; a paused game redraws only when `dirty` is set.
 - `docs/CODE-REVIEW.md` has the measured before and after numbers and the list of things left undone. `npm test` has budgets for the draw-call, triangle and per-frame counts, so a regression shows up as a failing test.
 
@@ -89,9 +91,9 @@ src/
     racingline.js                    racing line and safe speeds (pure maths, also runs in Node)
     game/                            how it plays: 17 classic scripts that share one scope and run in this order
       01-scene.js                   the three.js globals, renderer, scene, camera, mesh helper
-      02-tracks.js                  track layouts, road-surface textures, strip and kerb builders
+      02-tracks.js                  track layouts (the loops and Akina), road-surface textures, strip and kerb builders
       03-shaders.js                 shader helper, sky, tree materials
-      04-terrain.js                 terrain height (hills, flat lake shore), nearby-road grid
+      04-terrain.js                 terrain height (hills and flat lake shore; the mountain hillside with the road cut into it), nearby-road grid
       05-trackside.js               rails, skid marks, racing-line ribbon
       06-build-track.js             builds the whole world for one track
       07-car-model.js               the Jjaemu car model

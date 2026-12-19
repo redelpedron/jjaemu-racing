@@ -71,10 +71,11 @@ html:lang(ko) #hud,html:lang(ko) #spd{letter-spacing:0}
 @media (max-height:460px){#msg{padding-top:8px;padding-bottom:8px}#logo{max-height:32vh}#msg p{max-width:none}#msg #sub{margin:4px 0 0;font-size:14px}#go{margin:8px 0 10px;padding:7px 32px;font-size:19px}#msg #credit{margin-top:6px}}
 /* track picker: undo the round, fixed defaults meant for the driving controls */
 #picker{display:none;position:static;width:100%}#msg.pick>*{display:none}#msg.pick>#picker{display:block}
-#maps{position:static;display:flex;justify-content:center;gap:8px}
+#maps{position:static;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #maps button,#back{position:static;width:auto;height:auto;border-width:2px;border-radius:14px;box-shadow:0 4px 0 #3a2010}
 #maps button{width:min(28vw,170px,46vh);padding:6px;display:flex;flex-direction:column;align-items:center;font:700 13px system-ui}
 #maps canvas{width:100%}#maps small{font-size:11px;font-weight:400}
+@media (orientation:landscape){#maps button{width:min(18vw,170px,46vh)}} /* five cards in one row when the screen is wide */
 #back{margin-top:14px;padding:6px 22px;font-size:15px}
 /* pause button and menu */
 #pause{top:calc(112px + env(safe-area-inset-top,0px));right:10px;width:44px;height:44px;padding:0;font-size:14px}

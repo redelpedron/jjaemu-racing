@@ -1,6 +1,6 @@
 // A run whose control points carry heights is a mountain road: the ground is a hillside with the road as a level bench cut into it.
 // The map is made up for the test: a descent with two hairpins of radius 22 (legs 44 m apart, the tightest the bench geometry allows).
-const {create}=require('./harness');
+const {create,terrainProbe}=require('./harness');
 const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
 const road=(rev)=>{const pts=[];let y=90;const add=(x,z,dy)=>{y+=dy;pts.push([+x.toFixed(2),+z.toFixed(2),+y.toFixed(2)])};
  add(0,-15,0);for(let z=0;z<=120;z+=20)add(0,z,-20*.07);
@@ -19,12 +19,7 @@ const road=(rev)=>{const pts=[];let y=90;const add=(x,z,dy)=>{y+=dy;pts.push([+x
  ok(c<.05,`the ground at the centreline is the road's height to within ${(c*100).toFixed(1)} cm over the driven stretch`);
  ok(x<.08,`and level across asphalt, kerbs and rails: worst ${(x*100).toFixed(1)} cm (at ${xl} m from the centre)`);
  // 2. the drawn terrain (5 m triangles) stays under the ribbons: find the triangle under each point and interpolate
- const geos=[];e.eval('world').traverse(o=>{if(o.geometry&&!o.isInstancedMesh&&o.geometry.attributes.position)geos.push(o)});geos.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count);
- const T=geos[0].geometry,pa=T.attributes.position.array,ix=T.index.array||T.index,CS=5,hash=new Map(),key=(a,b)=>a*100003+b;
- for(let t=0;t<ix.length;t+=3){const v=[0,1,2].map(k=>ix[t+k]*3),xs=v.map(i=>pa[i]),zs=v.map(i=>pa[i+2]);
-  for(let a=Math.floor(Math.min(...xs)/CS);a<=Math.floor(Math.max(...xs)/CS);a++)for(let b=Math.floor(Math.min(...zs)/CS);b<=Math.floor(Math.max(...zs)/CS);b++){const k=key(a,b);(hash.get(k)||hash.set(k,[]).get(k)).push(t)}}
- const meshY=(x,z)=>{for(const t of hash.get(key(Math.floor(x/CS),Math.floor(z/CS)))||[]){const i=[0,1,2].map(k=>ix[t+k]*3),[ax,az,bx,bz,cx,cz]=[pa[i[0]],pa[i[0]+2],pa[i[1]],pa[i[1]+2],pa[i[2]],pa[i[2]+2]];
-  const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz),l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,l3=1-l1-l2;if(l1>=-1e-9&&l2>=-1e-9&&l3>=-1e-9)return l1*pa[i[0]+1]+l2*pa[i[1]+1]+l3*pa[i[2]+1]}return NaN};
+ const {meshY}=terrainProbe(e);
  let kerbTop=-9,railTop=-9,nan=0; // the highest the drawn terrain stands above the true ground: under the asphalt and kerbs (ribbons 7-10 cm above the ground), and out at the rails (their underside is 40 cm above it)
  for(let i=0;i<N;i++){const [px,,pz]=P[i],[tx,tz]=TG[i];for(const s of[-1,1])for(const l of[0,3,4.5,5.2,5.7,6.2,6.7]){const qx=px+tz*l*s,qz=pz-tx*l*s,m=meshY(qx,qz);if(isNaN(m)){nan++;continue}const d=m-H(qx,qz);if(l<=5.7)kerbTop=Math.max(kerbTop,d);else railTop=Math.max(railTop,d)}}
  ok(nan==0&&kerbTop<=-.05,`the drawn terrain stays at least ${(-kerbTop*100).toFixed(0)} cm under the true ground beneath the asphalt and kerbs (needs 5+), so nothing pokes through the ribbons`);
