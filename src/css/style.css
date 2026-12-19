@@ -24,26 +24,28 @@ button[data-k],#rot{border:0;border-radius:0;padding:0;background:transparent ce
 #jump:lang(ko){--img:url(../../assets/images/btn-jump-ko.webp)}
 /* Telemetry HUD, "Motorsport meets Cartoon Arcade": charcoal panels, white tabular numbers, orange accents.
    Only the driving information is sim-style; the drive buttons and menus keep their cartoon art. */
-:root{--hud-font:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif;--hud-bg:#17191ee0;--hud-dim:#a3a9b3;--hud-accent:#ff8c1a;--hud-red:#ff4a2e}
-#hud,#spd{box-sizing:border-box;padding:5px 9px 6px;background:var(--hud-bg);color:var(--hud-dim);font:600 9px/13px var(--hud-font);font-variant-numeric:tabular-nums;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+:root{--hud-font:Bahnschrift,"DIN Alternate","Roboto Condensed",sans-serif-condensed,"Arial Narrow",system-ui,sans-serif;--hud-bg:#161a22b8;--hud-dim:#b4bcc9;--hud-accent:#ffa142;--hud-red:#ff6a4f}
+#hud,#spd{box-sizing:border-box;padding:5px 12px 6px;background:linear-gradient(160deg,#1c2230c8,#12161eb0);border:1px solid #ffffff1c;border-radius:16px;box-shadow:0 6px 20px #0000003d,inset 0 1px 0 #ffffff14;color:var(--hud-dim);font:500 9px/13px var(--hud-font);font-variant-numeric:tabular-nums;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 html:lang(ko) #hud,html:lang(ko) #spd{letter-spacing:0}
 #hud div,#spd div{position:relative} /* the global div{position:fixed} is meant for the controls, not for rows inside a panel */
-#hud{top:calc(10px + env(safe-area-inset-top,0px));left:10px;width:158px;border-left:3px solid var(--hud-accent);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
-#spd{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:134px;border-right:3px solid var(--hud-accent);clip-path:polygon(0 0,100% 0,100% 100%,9px 100%,0 calc(100% - 9px))}
-.hr{display:flex;justify-content:space-between;align-items:baseline;gap:4px;height:13px;border-radius:2px} /* explicit height: baseline alignment would otherwise stretch rows */
-.hr b{color:#fff;font-size:12px;line-height:1;font-weight:700;letter-spacing:0}
+#hud{top:calc(10px + env(safe-area-inset-top,0px));left:10px;width:162px;padding-left:16px}
+#spd{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:140px;padding-right:16px}
+/* a soft accent mark on the panel's outer edge, fading out at both ends, instead of a hard border and cut corners */
+#hud::before,#spd::before{content:'';position:absolute;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(#ffa142,#ffa14233)}#hud::before{left:6px}#spd::before{right:6px}
+.hr{display:flex;justify-content:space-between;align-items:baseline;gap:4px;height:13px;border-radius:6px} /* explicit height: baseline alignment would otherwise stretch rows */
+.hr b{color:#fff;font-size:12px;line-height:1;font-weight:600;letter-spacing:0}
 .cur{height:19px}.cur b{font-size:14px}
 #h-best{color:var(--hud-accent)}
 /* speed and gear */
 .sm{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
 .sn{display:flex;flex-direction:column;align-items:flex-end}.sn span{font-size:8px;line-height:10px}
-#v{display:block;min-width:3ch;text-align:right;font:italic 800 33px/31px var(--hud-font);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:#fff}
-.gr{display:flex;flex-direction:column;align-items:center;min-width:32px;padding:2px 4px 1px;background:#0007;border-radius:5px}.gr span{font-size:8px;line-height:9px}
-#g{display:block;font:italic 800 26px/26px var(--hud-font);font-variant-numeric:tabular-nums;color:var(--hud-accent)}
+#v{display:block;min-width:3ch;text-align:right;font:italic 700 33px/31px var(--hud-font);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:#fff;text-shadow:0 2px 10px #0006}
+.gr{display:flex;flex-direction:column;align-items:center;min-width:32px;padding:2px 4px 1px;background:#ffffff14;border:1px solid #ffffff18;border-radius:10px}.gr span{font-size:8px;line-height:9px}
+#g{display:block;font:italic 700 26px/26px var(--hud-font);font-variant-numeric:tabular-nums;color:var(--hud-accent)}
 /* rev bar and throttle bar: the fill is scaled from JS each frame (transform only, no layout) */
-.tr{height:5px;background:#ffffff26;overflow:hidden}
+.tr{height:5px;background:#ffffff22;border-radius:99px;overflow:hidden}
 .tr i{position:absolute;inset:0;transform:scaleX(0);transform-origin:0 50%}
-.rev{margin:2px 0 4px}.rev i{background:#fff}.rev.red i{background:var(--hud-red)}
+.rev{margin:2px 0 4px}.rev i{background:linear-gradient(90deg,#ffffffa6,#fff)}.rev.red i{background:var(--hud-red)}
 .th{align-items:center}.th .tr{flex:1;height:7px;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),#0000 calc(10% - 2px) 10%);mask-image:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),#0000 calc(10% - 2px) 10%)}
 .th .tr i{background:var(--hud-accent)}
 /* race-start countdown, centred (it used to be a line in the corner text) */
@@ -91,12 +93,16 @@ html:lang(ko) #hud,html:lang(ko) #spd{letter-spacing:0}
 /* race controls stay out of the way while the title screen is up */
 .menu #hud,.menu #spd,.menu #ready,.menu #map,.menu button[data-k],.menu #rot{visibility:hidden}
 #warn{display:none;top:30%;left:50%;transform:translateX(-50%);background:#c0392bdd;padding:10px 18px;border-radius:12px;font:800 20px system-ui;white-space:nowrap;pointer-events:none}
-#map{position:fixed;left:10px;top:calc(84px + env(safe-area-inset-top,0px));width:120px;height:120px;pointer-events:none}
-#rot{--img:url(../../assets/images/btn-rotate.webp);display:none;top:calc(210px + env(safe-area-inset-top,0px));left:42px;width:56px;height:44px;background-size:contain}
-/* tyre temperature, life left and load (border), plus weather and wetness */
+#map{position:fixed;left:10px;top:calc(88px + env(safe-area-inset-top,0px));width:120px;height:120px;pointer-events:none}
+#rot{--img:url(../../assets/images/btn-rotate.webp);display:none;top:calc(214px + env(safe-area-inset-top,0px));left:42px;width:56px;height:44px;background-size:contain}
+/* a tyre: its tread as a gauge (grip left, in blocks that shrink and turn from green to red as it wears), a ring round it in the tyre's temperature colour, widening with the load; temperature and grip in numbers. Plus weather and wetness */
 #tel{top:calc(164px + env(safe-area-inset-top,0px));right:10px;width:118px;pointer-events:none;font:700 10px var(--hud-font);text-align:center;text-shadow:0 1px 2px #000}
 #tel div{position:static}#tires{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#tires i{font-style:normal;padding:4px 0;border:solid #fff;border-radius:6px}#wx{margin-top:4px;background:var(--hud-bg);padding:3px}
+#tires i{display:flex;align-items:center;gap:5px;padding:4px 6px;font-style:normal;text-align:left;border-radius:11px;background:var(--hud-bg);border:1px solid #ffffff14;box-shadow:0 3px 10px #0000002e}
+.tg{position:relative;flex:none;width:10px;height:27px;border-radius:4px;background:repeating-linear-gradient(180deg,#ffffff1c 0 3px,#0000 3px 4.5px),#080a0e;overflow:hidden} /* the faint blocks are tread already worn away */
+.tf{position:absolute;inset:0;-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 3px,#0000 3px 4.5px);mask-image:repeating-linear-gradient(180deg,#000 0 3px,#0000 3px 4.5px)}
+.tn{display:flex;flex-direction:column;gap:1px;line-height:1}.tn b{font-size:12px;font-weight:700}.tn small{font-size:9px;font-weight:500;color:var(--hud-dim);text-shadow:none}
+#wx{margin-top:4px;background:var(--hud-bg);border:1px solid #ffffff14;border-radius:10px;padding:3px 4px}
 .menu #tel{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){#tel{top:10px;right:152px}}
 #car{position:static;width:auto;height:auto;margin-bottom:10px;padding:6px 16px;border-width:2px;border-radius:99px;font:700 14px system-ui}

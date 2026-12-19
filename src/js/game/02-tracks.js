@@ -22,9 +22,18 @@ const trace=(pts,f)=>{const r=new Path2D;pts.forEach((p,i)=>r[i?'lineTo':'moveTo
 // Asphalt grain: speckle drawn once into a small canvas and tiled along the road (a few darker tar flecks and lighter stones)
 const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),im=g.createImageData(128,128);let s=12345;const rnd=()=>(s=s*16807%2147483647)/2147483647;
 for(let i=0;i<128*128;i++){const r=rnd(),v=r<.04?205:r>.96?255:248+(rnd()-.5)*20;im.data.set([v,v,v,255],i*4)}g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t})();
-// The racing line's cross-section: solid in the middle, fading to nothing at both edges
-const lineTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=2;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,64,0);
-for(const[o,a]of[[0,0],[.22,.92],[.78,.92],[1,0]])gr.addColorStop(o,`rgba(255,255,255,${a})`);g.fillStyle=gr;g.fillRect(0,0,64,2);return new T.CanvasTexture(c)})();
+// <glass>
+// The racing line is a ribbon of glass: a tinted, translucent body whose edges are denser (so it looks to have thickness), and a second layer, drawn additively, of
+// highlights: thin bright rim lines, and a soft streak that glints in a band travelling along the line. Both are painted once, pixel by pixel, into small canvases.
+// The body is white with an alpha profile (the vertex colours tint it); u runs across the ribbon, v along it, one glint period (14 m) per repeat.
+const glass=(()=>{const W=64,H=128,smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},bump=(x,c,s)=>{const d=(x-c)/s;return Math.exp(-d*d)},
+paint=f=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=f((x+.5)/W,(y+.5)/H);im.data.set([255,255,255,Math.round(255*Math.max(0,Math.min(1,a)))],(y*W+x)*4)}g.putImageData(im,0,0);return new T.CanvasTexture(c)},
+edge=u=>smooth(0,.14,u)*smooth(0,.14,1-u), // fades both outer edges to nothing
+body=paint(u=>edge(u)*(.48+.36*bump(u,.2,.05)+.36*bump(u,.8,.05))), // see-through in the middle, denser along two rims
+gloss=paint((u,v)=>edge(u)*(.55*bump(u,.2,.022)+.55*bump(u,.8,.022)+(.08+.34*bump(v,.5,.2))*bump(u,.36,.09))); // rim lines, plus a broad streak that brightens once per period
+gloss.wrapT=T.RepeatWrapping;return{body,gloss}})();
+// </glass>
 // opts: tile (metres per texture repeat, adds UVs and takes `map`), shade(i,lat) (a vertex colour from the sample and 0 centre .. 1 edge), skip(i) (leaves a gap, for dashes)
 function ribbon(w,lift,color,cols=8,offs=[0],opts={}){const v=[],ix=[],uv=[],cl=[];
 for(const off of offs){const base=v.length/3;for(let i=0;i<=N;i++){const t=TG[i%N],p=P[i%N];

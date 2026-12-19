@@ -43,7 +43,15 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
   // ---- racing line
   const lm=e.eval('LM');ok(lm.material.transparent===true&&lm.material.map&&lm.material.depthWrite===false&&lm.geometry.attributes.uv,'racing line: translucent edges via a gradient texture, UVs present, no depth writes');
   const gc=e.eval('GC');ok(gc.every(c=>Math.min(...c)<=.3),'every racing-line colour has a dark channel (nothing near white): '+gc.map(c=>c.join('/')).join(' | '));
-  const g=lm.material.map.image.getContext('2d');ok(true,'');}
+  const lg=e.eval('LG'),gl=e.eval('glass'),px=(tex,x,y)=>{const im=tex.image.getContext('2d').lastImage,W=im.width;return im.data[(y*W+x)*4+3]/255};
+  ok(lg&&lg.material.blending===2&&lg.material.transparent&&lg.material.vertexColors===true&&lg.renderOrder>lm.renderOrder,'a second, additive layer draws the highlights, tinted by the line colour, after the body');
+  ok(lg.geometry.attributes.position===lm.geometry.attributes.position&&lg.geometry.attributes.uv===lm.geometry.attributes.uv&&lg.geometry.attributes.color!==lm.geometry.attributes.color,'...sharing the body\'s positions and UVs, with its own colours');
+  const bodyMid=px(gl.body,32,64),rim=px(gl.body,13,64),edge=px(gl.body,0,64);ok(bodyMid>.35&&bodyMid<.6&&rim>.75&&edge<.02,`glass body: see-through in the middle (${bodyMid.toFixed(2)} opaque), denser at the rims (${rim.toFixed(2)}), nothing at the edge (${edge.toFixed(2)})`);
+  const gRim=px(gl.gloss,13,64),gMid=px(gl.gloss,32,64),gStreakOn=px(gl.gloss,23,64),gStreakOff=px(gl.gloss,23,0);ok(gRim>.4&&gStreakOn>gStreakOff+.15,`highlights: bright rim lines (${gRim.toFixed(2)}) and a streak that glints once per period (${gStreakOn.toFixed(2)} at the bright band, ${gStreakOff.toFixed(2)} between)`);
+  const uv=lm.geometry.attributes.uv.array;ok(uv[3]-uv[1]===0&&uv[1]===0&&uv[uv.length-1]>100,'UVs run across (0 to 1) and along the ribbon (one glint period per 14 m), so the streak repeats down the road');
+  e.eval('on=1;showLine=true;U.value=0;lineFx()');const o0=gl.gloss.offset.y;e.eval('U.value=3;lineFx()');ok(gl.gloss.offset.y>o0&&gl.gloss.wrapT===1000,'the glint moves along the line as the clock runs (texture offset, repeat wrapping)');
+  e.eval('showLine=false;lineFx()');ok(e.eval('LM.visible')===false&&e.eval('LG.visible')===false,'both layers hide together when the line is switched off');
+  e.eval('showLine=true;lineFx()');}
  // ---- skid marks
  e.eval('buildTrack(0)');e.eval('reset()');e.byId.go.onclick();e.all.filter(x=>x.dataset.map==='0')[0].onclick();for(let i=0;i<200;i++)e.frame(16.7);
  const sk=()=>e.eval('skidAt'),pos=()=>e.eval('skidPos');

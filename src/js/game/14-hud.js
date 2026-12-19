@@ -1,13 +1,22 @@
 //~ 14-hud.js: the HUD: lap clock, readouts, tyre boxes, countdown, warnings.
 //~ Classic script: all of src/js/game/*.js share one scope and run in the order index.html lists them.
-const tireEls=[...$('tires').children],tireKey=[];
+// <tires>
+// One tyre box: the tread gauge is the grip left (tread blocks that disappear from the top as it wears, green to amber to red), its ring is the temperature colour (blue cold,
+// green at the sweet spot, red hot) and the gauge widens with the load; the numbers are the temperature and the grip. The DOM is only touched when something changed.
+const tireEls=[...$('tires').children].map(box=>({gauge:box.querySelector('.tg'),fill:box.querySelector('.tf'),temp:box.querySelector('b'),grip:box.querySelector('small')})),tireKey=[];
+function setTire(i,t){const grip=Math.max(0,1-t.w),pct=Math.round(grip*100),deg=Math.round(t.t),th=Math.round(Math.max(0,Math.min(220,(110-t.t)*4))),gh=Math.round(Math.max(0,Math.min(130,(grip-.15)*160))),
+ld=Math.round(Math.min(5,t.load/1200)*2)/2,k=`${deg}|${pct}|${th}|${gh}|${ld}`;if(tireKey[i]===k)return;tireKey[i]=k;const e=tireEls[i];
+e.temp.textContent=`${deg}°`;e.temp.style.color=`hsl(${th},85%,68%)`;e.grip.textContent=`${pct}%`;
+e.fill.style.clipPath=`inset(${100-pct}% 0 0 0)`;e.fill.style.background=`hsl(${gh},75%,52%)`;
+e.gauge.style.boxShadow=`0 0 0 1.5px hsl(${th},80%,58%),0 0 8px hsl(${th},80%,55%,.55)`;e.gauge.style.transform=`scaleX(${(.8+ld*.08).toFixed(2)})`}
+// </tires>
 const LAPS=3,DASH='--:--.--',cache={},pad=(n,w=2)=>String(n).padStart(w,'0');
 const put=(id,v)=>{if(cache[id]!==v){cache[id]=v;$(id).textContent=v}};
 // mm:ss.cc, truncated like a timing screen (rounding could show 00:60.00)
 const clock=t=>{const c=Math.floor(Math.max(0,t)*100);return`${pad(c/6000|0)}:${pad(c/100%60|0)}.${pad(c%100)}`};
 const rpmText=r=>String(Math.round(r/10)*10).replace(/\B(?=(\d{3})+$)/g,',');
 const pop=(id,frames,ms,ease='cubic-bezier(.2,1.6,.4,1)')=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$(id).animate?.(frames,{duration:ms,easing:ease})};
-const flash=id=>pop(id,[{background:'#ff8c1acc'},{background:'#ff8c1a00'}],900,'ease-out');
+const flash=id=>pop(id,[{background:'#ffa142b0'},{background:'#ffa14200'}],900,'ease-out');
 $('rmax').textContent=rpmText(REV_MAX);
 // Lap clock. lapMax stops backing over the line and crossing it again from counting as a new lap.
 function lapDone(){lastLap=time-lapStart;lapStart=time;lapMax=lap;flash('r-last');
@@ -17,9 +26,7 @@ shown+=(spd-shown)*Math.min(1,12*dt); // the readout glides, so a bump doesn't s
 put('v',Math.round(shown*3.6));
 if(gear!==hg){if(hg&&count<=0)pop('g',[{transform:'scale(1.5)'},{transform:'none'}],320);hg=gear}put('g',gear);
 put('rpm',rpmText(revs));$('rv').style.transform=`scaleX(${clamp01(revs/REV_MAX)})`;$('rv').parentNode.classList.toggle('red',revs>RED);
-car.tires.forEach((t,i)=>{const txt=`${Math.round(t.t)}° ${Math.round(100-t.w*100)}%`,hue=Math.round(Math.max(0,Math.min(220,(110-t.t)*4))),bw=Math.round(2*(1+Math.min(5,t.load/1200)))/2,k=`${txt}|${hue}|${bw}`;
-if(tireKey[i]===k)return;tireKey[i]=k; // the DOM is only touched when a box changed (its border width used to be re-laid-out every frame)
-const e=tireEls[i];e.textContent=txt;e.style.background=`hsl(${hue},70%,32%)`;e.style.borderWidth=`${bw}px`});
+car.tires.forEach((t,i)=>setTire(i,t));
 put('wx',`${STR[lang].sky[met.phase==0&&met.wet>.1?3:met.phase]} · ${Math.round(met.wet*100)}%${drafting>.1?' · '+STR[lang].draft:''}`);
 $('th').style.transform=`scaleX(${pedal})`;
 put('h-lap',`${pad(Math.max(1,Math.min(LAPS,lap+1)))}/${pad(LAPS)}`);put('h-pos',`P${pad(place)}/${pad(ai.length+1)}`);

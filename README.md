@@ -36,11 +36,12 @@ Tap **Start race** (**레이스 시작**) to begin. Phones that allow it switch 
 - Wind streaks and an edge blur above 90% of top speed
 - Three laps against three rival Jjaemus
 - 5-speed automatic gearbox and engine sound
-- Motorsport-style telemetry HUD: speed, gear, RPM (the bar turns red at the rev limiter), a throttle bar, lap and position, and lap times (current, last and best)
+- Motorsport-style telemetry HUD in soft, rounded, translucent panels: speed, gear, RPM (the bar turns red at the rev limiter), a throttle bar, lap and position, and lap times (current, last and best)
+- Tyre gauges, one per wheel in the car's layout: the tread is a column of blocks that disappear from the top as the tyre wears and turn from green through amber to red; the ring round it is the tyre's temperature (blue cold, green at the sweet spot, orange hot) and widens with the load; the numbers underneath are the temperature and the grip left
 - Minimap showing all four racers
 - Warning for going the wrong way
 - Cat-ear rails (orange and cream cushions) run along both road edges, so there is nothing to cut across or crash into beyond them. Rubbing a rail scrapes off speed, more the squarer you hit it, and cancels a drift. The kerb just inside the rail has less grip
-- Racing line (switch it on or off in the pause menu; on by default): a ribbon along a smooth out-in-out path, solid in the middle and fading to transparent at its edges, that is green while your speed is safe for what is ahead, amber at the limit and red where you need to brake or lift. The red starts at your braking point and fades as you slow down. It reads the weather too: the limits drop on a wet road
+- Racing line (switch it on or off in the pause menu; on by default): a ribbon of glass along a smooth out-in-out path: a see-through tinted body with denser rims and bright highlights, and a soft glint that travels toward you along it. It is green while your speed is safe for what is ahead, amber at the limit and red where you need to brake or lift. The red starts at your braking point and fades as you slow down. It reads the weather too: the limits drop on a wet road
 - Racers bump into each other with a meow: you and the rivals, and rivals into each other (quieter the further away they are)
 - A hard hit on a rail (more than about 22 km/h straight into it) gets a meow too, louder the harder the hit, at most one a second. Glancing scrapes stay silent
 - A loading screen with a progress bar covers the start: it preloads the logo, button art and engine and meow sounds, decodes the sounds, waits for the car textures and compiles the shaders, then fades out on a ready title screen. If something can't load (offline, no WebGL) it says so and offers a retry

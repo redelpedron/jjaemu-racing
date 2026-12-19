@@ -52,9 +52,9 @@ const THREE={Vector3:V3,Vector2:V2,Color:Col,CatmullRomCurve3:Curve,Scene:class 
  HemisphereLight:class extends O3{constructor(){super();this.isHemisphereLight=true;this.intensity=1}},BufferGeometry:Geo,Float32BufferAttribute:Attr,BufferAttribute:Attr,
  MeshLambertMaterial:Mat,MeshBasicMaterial:Mat,LineBasicMaterial:Mat,ShaderMaterial:Mat,PlaneGeometry:Plane,
  SphereGeometry:geo((r,w=8,h=6)=>w*h*2),CylinderGeometry:geo((a,b,h,r=8)=>4*r),ConeGeometry:geo((r,h,s=8)=>3*s),IcosahedronGeometry:geo(()=>20),RingGeometry:geo((i,o,t=8)=>t*2),CircleGeometry:geo((r,s=8)=>s),BoxGeometry:geo(()=>12),
- CanvasTexture:class{constructor(c){this.image=c}},RepeatWrapping:1000,TextureLoader:class{load(u,ok){st.textures.push(u);Promise.resolve().then(()=>ok&&ok({}));return{}}}};
+ CanvasTexture:class{constructor(c){this.image=c;this.offset={x:0,y:0};this.wrapS=this.wrapT=0}},AdditiveBlending:2,RepeatWrapping:1000,TextureLoader:class{load(u,ok){st.textures.push(u);Promise.resolve().then(()=>ok&&ok({}));return{}}}};
 // ---------- DOM, parsed from the real index.html
-function ctxStub(){return new Proxy({},{get:(t,p)=>p in t?t[p]:p==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}):p==='createLinearGradient'?()=>({stops:[],addColorStop(o,c){this.stops.push([o,c])}}):(...a)=>{st.ctx[p]=(st.ctx[p]||0)+1},set:(t,p,v)=>{st.ctxSets++;t[p]=v;return true}})}
+function ctxStub(){return new Proxy({},{get:(t,p)=>p in t?t[p]:p==='putImageData'?(im)=>{t.lastImage=im}:p==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}):p==='createLinearGradient'?()=>({stops:[],addColorStop(o,c){this.stops.push([o,c])}}):(...a)=>{st.ctx[p]=(st.ctx[p]||0)+1},set:(t,p,v)=>{st.ctxSets++;t[p]=v;return true}})}
 const all=[];
 function el(tag,attrs={}){const e={tagName:tag,children:[],parentNode:null,dataset:{},_cls:new Set,_text:'',id:attrs.id||'',onclick:null,hidden:false,title:'',src:'',alt:''};
  for(const k in attrs)if(k.startsWith('data-'))e.dataset[k.slice(5).replace(/-(\w)/g,(m,c)=>c.toUpperCase())]=attrs[k];
@@ -64,7 +64,7 @@ function el(tag,attrs={}){const e={tagName:tag,children:[],parentNode:null,datas
  Object.defineProperty(e,'textContent',{get:()=>e._text,set:v=>{st.dom.text++;e._text=String(v)}});
  let w=300,h=150;Object.defineProperty(e,'width',{get:()=>w,set:v=>{st.canvasResize++;w=v}});Object.defineProperty(e,'height',{get:()=>h,set:v=>{st.canvasResize++;h=v}});
  let cx;e.getContext=()=>cx??=ctxStub();e.setAttribute=(k,v)=>{st.dom.attr++;e['attr_'+k]=v};e.getAttribute=k=>e['attr_'+k];e.addEventListener=()=>{};e.animate=()=>({});e.remove=()=>{};e.prepend=()=>{};
- e.querySelector=sel=>{const f=n=>{for(const c of n.children){if(c.tagName==sel)return c;const r=f(c);if(r)return r}};return f(e)};
+ e.querySelector=sel=>{const m=sel.startsWith('.')?c=>c._cls.has(sel.slice(1)):c=>c.tagName==sel,f=n=>{for(const c of n.children){if(m(c))return c;const r=f(c);if(r)return r}};return f(e)};
  all.push(e);return e}
 const byId={},stack=[];let root=el('root');stack.push(root);
 for(const m of HTML.matchAll(/<(\/?)([a-z0-9]+)([^>]*)>/gi)){const[,close,tag,rest]=m;if(close){if(stack.length>1)stack.pop();continue}if(['meta','link','script','!doctype'].includes(tag.toLowerCase()))continue;const voidTag=['img','br','input'].includes(tag.toLowerCase());
