@@ -16,4 +16,4 @@ wx.globalAlpha=fx*.7*Math.sin(s.r*Math.PI);wx.lineWidth=1+2.5*s.r;
 wx.beginPath();wx.moveTo(w/2+c*r0,h/2+n*r0);wx.lineTo(w/2+c*r1,h/2+n*r1);wx.stroke()}}
 function minimap(){mm.clearRect(0,0,240,240);mm.drawImage(roadImg,0,0);mm.strokeStyle='#222';mm.lineWidth=3;
 const dot=(p,c,r)=>{mm.beginPath();mm.arc(...mp(p).map(v=>Math.max(8,Math.min(232,v))),r,0,7);mm.fillStyle=c;mm.fill();mm.stroke()};
-dot(P[0],'#fff',4);ai.forEach((a,i)=>dot(a.m.position,['#6aa8ff','#ff6fae','#6fdc5a'][i],8));dot(me.position,'#ff8c1a',11)}
+dot(P[RUN?S0:0],'#fff',4);if(RUN)dot(P[FIN],'#ffd166',4);else ai.forEach((a,i)=>dot(a.m.position,['#6aa8ff','#ff6fae','#6fdc5a'][i],8));dot(me.position,'#ff8c1a',11)}

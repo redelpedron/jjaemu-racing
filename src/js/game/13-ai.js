@@ -21,6 +21,7 @@ a.push(-nx*ov,-nz*ov);b.push(nx*ov,nz*ov); // pull overlapping cars apart, half 
 if(vn<0){const j=-(1+BOUNCE)*vn/2;a.hit(-nx*j,-nz*j);b.hit(nx*j,nz*j)}}} // equal masses: swap the closing speed, scaled by BOUNCE
 // rivals brake for corners: speed limit from the curve radius ahead, lowered in the wet according to their drivetrain
 function stepAI(dt,racing){
+if(RUN)return; // a run is one car on the road
 if(racing)ai.forEach(a=>{const at=((a.d/L%1+1)%1*N)|0;let v=a.v;
 for(let k=0;k<70;k+=2)v=Math.min(v,Math.sqrt(a.lat*(1-a.wetLoss*met.wet)*(RAD[(at+k)%N]+6)+32*k*L/N));
 a.s+=Math.max(-22*dt,Math.min(a.acc*dt,v-a.s));a.d+=a.s*dt;a.lv+=(a.hx-a.x)*6*dt;a.lv*=Math.exp(-4*dt);a.x+=a.lv*dt;lim(a)});

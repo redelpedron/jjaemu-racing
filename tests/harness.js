@@ -17,13 +17,17 @@ class V3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}set(x,y,z){this.x=x
  lerp(v,a){this.x+=(v.x-this.x)*a;this.y+=(v.y-this.y)*a;this.z+=(v.z-this.z)*a;return this}distanceTo(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z)}}
 class V2{constructor(x=0,y=0){this.x=x;this.y=y}}
 class Col{constructor(c=0xffffff){this.set(c)}set(c){if(c&&c.r!==undefined)return this.copy(c);this.r=(c>>16&255)/255;this.g=(c>>8&255)/255;this.b=(c&255)/255;return this}setHex(c){return this.set(c)}copy(c){this.r=c.r;this.g=c.g;this.b=c.b;return this}lerp(c,a){this.r+=(c.r-this.r)*a;this.g+=(c.g-this.g)*a;this.b+=(c.b-this.b)*a;return this}}
-// three.js CatmullRomCurve3 (closed, centripetal) plus its arc-length machinery, so the cost of getTangentAt/getPointAt is representative
-function cr(pts,t){const l=pts.length,p=l*t;let ip=Math.floor(p);const w=p-ip;ip+=ip>0?0:(Math.floor(Math.abs(ip)/l)+1)*l;const q=[pts[(ip-1)%l],pts[ip%l],pts[(ip+1)%l],pts[(ip+2)%l]];
- const d=(a,b)=>Math.pow((a.x-b.x)**2+(a.z-b.z)**2,.25);let d0=d(q[0],q[1]),d1=d(q[1],q[2]),d2=d(q[2],q[3]);if(d1<1e-4)d1=1;if(d0<1e-4)d0=d1;if(d2<1e-4)d2=d1;
+// three.js CatmullRomCurve3 (centripetal, closed or open, 3D) plus its arc-length machinery, so the cost of getTangentAt/getPointAt is representative.
+// The open case follows r128: the curve runs from the first point to the last, and the missing neighbour at each end is extrapolated.
+function cr(pts,t,closed=true){const l=pts.length,p=(l-(closed?0:1))*t;let ip=Math.floor(p),w=p-ip;
+ if(closed)ip+=ip>0?0:(Math.floor(Math.abs(ip)/l)+1)*l;else if(w===0&&ip===l-1){ip=l-2;w=1}
+ const ext=(a,b)=>new V3(2*a.x-b.x,2*a.y-b.y,2*a.z-b.z);
+ const q=[closed||ip>0?pts[(ip-1)%l]:ext(pts[0],pts[1]),pts[ip%l],pts[(ip+1)%l],closed||ip+2<l?pts[(ip+2)%l]:ext(pts[l-1],pts[l-2])];
+ const d=(a,b)=>Math.pow((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2,.25);let d0=d(q[0],q[1]),d1=d(q[1],q[2]),d2=d(q[2],q[3]);if(d1<1e-4)d1=1;if(d0<1e-4)d0=d1;if(d2<1e-4)d2=d1;
  const c=k=>{const x0=q[0][k],x1=q[1][k],x2=q[2][k],x3=q[3][k];let t1=(x1-x0)/d0-(x2-x0)/(d0+d1)+(x2-x1)/d1,t2=(x2-x1)/d1-(x3-x1)/(d1+d2)+(x3-x2)/d2;t1*=d1;t2*=d1;
-  return x1+t1*w+(-3*x1+3*x2-2*t1-t2)*w*w+(2*x1-2*x2+t1+t2)*w*w*w};return new V3(c('x'),0,c('z'))}
+  return x1+t1*w+(-3*x1+3*x2-2*t1-t2)*w*w+(2*x1-2*x2+t1+t2)*w*w*w};return new V3(c('x'),c('y'),c('z'))}
 class Curve{constructor(pts,closed){this.points=pts;this.closed=closed;this.arcLengthDivisions=200;this.cache=null}
- getPoint(t){st.spline++;return cr(this.points,t)}
+ getPoint(t){st.spline++;return cr(this.points,t,this.closed)}
  getLengths(){const n=this.arcLengthDivisions;if(this.cache&&this.cache.length==n+1)return this.cache;const c=[0];let last=this.getPoint(0),sum=0;for(let p=1;p<=n;p++){const cur=this.getPoint(p/n);sum+=cur.distanceTo(last);c.push(sum);last=cur}return this.cache=c}
  u2t(u){const arc=this.getLengths(),il=arc.length,target=u*arc[il-1];let lo=0,hi=il-1,i=0;while(lo<=hi){i=Math.floor(lo+(hi-lo)/2);const cmp=arc[i]-target;if(cmp<0)lo=i+1;else if(cmp>0)hi=i-1;else{hi=i;break}}i=hi;if(arc[i]===target)return i/(il-1);
   const b=arc[i],a=arc[i+1],f=(target-b)/(a-b);return(i+f)/(il-1)}

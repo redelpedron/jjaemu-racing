@@ -8,7 +8,7 @@ let showLine=true,LM,LG,LV,LK=0; // LM: the line's tinted body, LG: its highligh
 function buildRails(){
 const pos=[],col=[],ix=[],posts=[],cream=[1,.95,.86],ginger=[1,.6,.24],step=Math.max(1,Math.round(8*N/L)),RING=6;
 for(const s of[-1,1]){const o=[];
-for(let i=0;i<=N;i++){const j=i%N,t=TG[j],nx=t.z*s,nz=-t.x*s,x=P[j].x+nx*RL,z=P[j].z+nz*RL;
+for(let i=0;i<=N;i++){const j=wrapI(i),t=TG[j],nx=t.z*s,nz=-t.x*s,x=P[j].x+nx*RL,z=P[j].z+nz*RL;
 const free=!roadNear(x,z,RL-.1);
 o.push({x,z,nx,nz,y:H(x,z)+.8,free,yaw:Math.atan2(t.x,t.z)})}
 // each stretch has its own ring of vertices, so the orange and cream stripes (3 m each) change colour sharply

@@ -40,7 +40,7 @@ const steer=(key.a?1:0)-(key.d?1:0),run=count<=0&&!oob;
 if(key[' ']&&y==0&&run&&!drift){vy=11;hop=1;meow()}vy-=28*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0;
 if(run){driftStep(dt,steer,off);
 let draft=0;const sn=Math.sin(car.yaw),cs=Math.cos(car.yaw);
-for(const a of ai){const dx=a.px-car.x,dz=a.pz-car.z,f=dx*sn+dz*cs,l=dx*cs-dz*sn;if(f>2&&f<28&&Math.abs(l)<3)draft=Math.max(draft,1-(f-2)/26)}
+for(const a of RUN?[]:ai){const dx=a.px-car.x,dz=a.pz-car.z,f=dx*sn+dz*cs,l=dx*cs-dz*sn;if(f>2&&f<28&&Math.abs(l)<3)draft=Math.max(draft,1-(f-2)/26)}
 drafting=draft;
 for(let n=Math.ceil(dt*240),i=0,h=dt/n;i<n;i++){const s=Math.sin(car.yaw),c=Math.cos(car.yaw),x=car.x,z=car.z,h0=H(x,z);
 const vert=Math.max(-8,Math.min(8,(H(x+s*3,z+c*3)-2*h0+H(x-s*3,z-c*3))/9*car.u**2));
@@ -53,7 +53,7 @@ rail(g,h);car.u=Math.min(boost?64:Math.max(56,car.u-20*h),car.u)}
 const dx=car.x-mid[0],dz=car.z-mid[1],d=Math.hypot(dx,dz);
 if(d>RB){car.x=mid[0]+dx/d*RB;car.z=mid[1]+dz/d*RB;car.u=car.v=car.r=drift=boost=0;oob=5}}
 spd=car.u;yaw=car.yaw;gear=car.gear;
-if(away<=W+1){if(idx>N*.8&&g<N*.2)lap++;if(idx<N*.2&&g>N*.8)lap--;idx=g}
+if(away<=W+1){if(!RUN){if(idx>N*.8&&g<N*.2)lap++;if(idx<N*.2&&g>N*.8)lap--}idx=g}
 if(lap>lapMax)lapDone()}
 function pose(dt){const x=car.x,z=car.z,s=Math.sin(yaw),c=Math.cos(yaw);me.position.set(x,H(x,z)+.1+y,z);
 me.rotation.set(-Math.atan((H(x+s,z+c)-H(x-s,z-c))/2),yaw,Math.atan((H(x+c,z-s)-H(x-c,z+s))/2));

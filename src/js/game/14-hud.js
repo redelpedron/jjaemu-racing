@@ -10,7 +10,7 @@ e.temp.textContent=`${deg}°`;e.temp.style.color=`hsl(${th},85%,68%)`;e.grip.tex
 e.fill.style.clipPath=`inset(${100-pct}% 0 0 0)`;e.fill.style.background=`hsl(${gh},75%,52%)`;
 e.gauge.style.boxShadow=`0 0 0 1.5px hsl(${th},80%,58%),0 0 8px hsl(${th},80%,55%,.55)`;e.gauge.style.transform=`scaleX(${(.8+ld*.08).toFixed(2)})`}
 // </tires>
-const LAPS=3,DASH='--:--.--',cache={},pad=(n,w=2)=>String(n).padStart(w,'0');
+const DASH='--:--.--',cache={},pad=(n,w=2)=>String(n).padStart(w,'0');
 const put=(id,v)=>{if(cache[id]!==v){cache[id]=v;$(id).textContent=v}};
 // mm:ss.cc, truncated like a timing screen (rounding could show 00:60.00)
 const clock=t=>{const c=Math.floor(Math.max(0,t)*100);return`${pad(c/6000|0)}:${pad(c/100%60|0)}.${pad(c%100)}`};

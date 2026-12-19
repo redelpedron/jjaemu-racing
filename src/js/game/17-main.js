@@ -7,10 +7,10 @@ if(on){if(count>0)count-=dt;else time+=dt;
 if(oob){oob=Math.max(0,oob-dt);if(!oob)respawn()}
 drive(dt)}
 pose(dt);
-stepAI(dt,on&&count<=0);let place=1;ai.forEach(a=>{if(a.d>(lap+idx/N)*L)place++});
+stepAI(dt,on&&count<=0);let place=1;if(!RUN)ai.forEach(a=>{if(a.d>(lap+idx/N)*L)place++});
 engineSound(dt);speedFx(dt);hudUpdate(dt,place);
 const tx=STR[lang];
-if(on&&lap>=LAPS){const bt=best();on=drift=boost=oob=0;try{if(!bt||time<bt)localStorage['jjaemu2Best'+(map||'')]=time}catch(e){}result={place,time};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
+if(on&&(RUN?idx>=FIN:lap>=LAPS)){const bt=best();on=drift=boost=oob=0;try{if(!bt||time<bt)localStorage['jjaemu2Best'+(map||'')]=time}catch(e){}result={place,time,run:RUN};menu();$('msg').style.display='flex';document.body.classList.add('menu')}
 const td=TG[idx],back=spd>3&&Math.sin(yaw)*td.x+Math.cos(yaw)*td.z<-.3;
 const wm=!on||oob?'':back?tx.wrong:away>W+1?tx.off:'';
 if(wm!==warnShown){warnShown=wm;$('warn').textContent=wm;$('warn').style.display=wm?'block':'none'}

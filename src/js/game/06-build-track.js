@@ -1,13 +1,14 @@
 //~ 06-build-track.js: buildTrack(): builds the terrain, mountains, lake, road, trees, grass and start grid for one track.
 //~ Classic script: all of src/js/game/*.js share one scope and run in the order index.html lists them.
-function buildTrack(m){map=m;W=MAPS[m].w||15;RL=W+1.7;RI=RL-.45;const[px,pz]=pondC=MAPS[m].pond;
+function buildTrack(m){map=m;const M=MAPS[m];W=M.w||15;RL=W+1.7;RI=RL-.45;RUN=M.run?1:0;LAPS=RUN?1:3;const[px,pz]=pondC=M.pond||[1e9,1e9]; // no pond: no lake, and the pond is put out of reach of the terrain, trees and grass
 if(world){world.traverse(o=>{o.geometry?.dispose();o.dispose?.();for(const m of[].concat(o.material||[]))if(!KEEP.has(m))m.dispose()});S.remove(world)} // materials and instanced buffers too, or every track switch leaks them
 world=new T.Group;S.add(world);
-path=curve(m);path.arcLengthDivisions=2000;P=path.getSpacedPoints(N).slice(0,N);L=path.getLength();mp=fit(P);road=trace(P,mp);TG=P.map((_,i)=>path.getTangentAt(i/N));indexRoad();
+path=curve(m);path.arcLengthDivisions=2000;P=path.getSpacedPoints(N).slice(0,N);L=path.getLength();mp=fit(P);road=trace(P,mp,RUN);TG=P.map((_,i)=>path.getTangentAt(i/N));indexRoad();
+S0=RUN?Math.round((M.lead||0)*N/L):0;FIN=RUN?N-1-Math.round((M.tail||0)*N/L):N;
 {const g=roadImg.getContext('2d');g.clearRect(0,0,240,240);g.strokeStyle='#fff';g.lineWidth=13;g.stroke(road);g.strokeStyle='#5d5a63';g.lineWidth=7;g.stroke(road)} // the minimap's road, drawn once per track
-hills=MAPS[m].hills.map(([u,k,r])=>[P[u*N|0].x,P[u*N|0].z,k,r]);
+hills=(M.hills||[]).map(([u,k,r])=>[P[u*N|0].x,P[u*N|0].z,k,r]);
 // as big as 72 m across the radius, but never closer to the road than the shore, a ring of sand and the rails need (44 m from the road's centre)
-LAKE=Math.max(20,Math.min(72,Math.min(...P.map(p=>Math.hypot(p.x-px,p.z-pz)))-44));
+LAKE=M.pond?Math.max(20,Math.min(72,Math.min(...P.map(p=>Math.hypot(p.x-px,p.z-pz)))-44)):0;
 const xs=P.map(p=>p.x),zs=P.map(p=>p.z);mid=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...zs)+Math.min(...zs))/2];
 RB=Math.max(...P.map(p=>Math.hypot(p.x-mid[0],p.z-mid[1])))+100;
 RAD=P.map((p,i)=>{const a=P[(i+N-6)%N],c=P[(i+6)%N],A=p.distanceTo(c),B=a.distanceTo(c),D=a.distanceTo(p),ar=Math.abs((p.x-a.x)*(c.z-a.z)-(p.z-a.z)*(c.x-a.x));return ar<1e-6?1e5:A*B*D/(2*ar)});
@@ -31,8 +32,8 @@ for(const m of[body,top])if(m){m.frustumCulled=false;world.add(m)}});
 // the road: speckled asphalt that is a touch darker toward its edges and patchy along its length, red and white kerbs, white edge lines and a dashed centre line
 kerbs();roadMat=ribbon(W,.1,0x5d5a63,8,[0],{tile:8,map:grain,shade:(i,lat)=>{const b=1.03-.07*lat*lat+.03*Math.sin(i*.043)*Math.sin(i*.017+lat*2);return[b,b,b]}});
 ribbon(.18,.11,0xf4f4f4,1,[W-1.3,-(W-1.3)]);ribbon(.22,.13,0xffd166,1,[0],{skip:i=>i%6>1});
-mesh(new T.RingGeometry(LAKE-.5,LAKE+4,72),lam(0xe6d3a3),px,.02,pz).rotation.x=-Math.PI/2;
-mesh(new T.CircleGeometry(LAKE,72),sh(W_+'p.y+=.03;h=length(position.xy)/'+LAKE.toFixed(1)+'.;','float r=sin(w.x*.45+t*1.7)+sin(w.z*.6-t*1.3)+sin((w.x+w.z)*.3+t)+sin(length(w.xz-vec2('+px.toFixed(1)+','+pz.toFixed(1)+'))*.9-t*2.5);float e=pow(1.-max(normalize(cameraPosition-w).y,0.),3.);vec3 col=mix(c,vec3(.75,.9,1.),e*.8+r*.05);col+=smoothstep(2.4,3.3,r)*.5;col=mix(col,vec3(1.),smoothstep(.93,.98,h+.012*r));',0x2f8fc4),px,.015,pz).rotation.x=-Math.PI/2;
+if(M.pond){mesh(new T.RingGeometry(LAKE-.5,LAKE+4,72),lam(0xe6d3a3),px,.02,pz).rotation.x=-Math.PI/2;
+mesh(new T.CircleGeometry(LAKE,72),sh(W_+'p.y+=.03;h=length(position.xy)/'+LAKE.toFixed(1)+'.;','float r=sin(w.x*.45+t*1.7)+sin(w.z*.6-t*1.3)+sin((w.x+w.z)*.3+t)+sin(length(w.xz-vec2('+px.toFixed(1)+','+pz.toFixed(1)+'))*.9-t*2.5);float e=pow(1.-max(normalize(cameraPosition-w).y,0.),3.);vec3 col=mix(c,vec3(.75,.9,1.),e*.8+r*.05);col+=smoothstep(2.4,3.3,r)*.5;col=mix(col,vec3(1.),smoothstep(.93,.98,h+.012*r));',0x2f8fc4),px,.015,pz).rotation.x=-Math.PI/2}
 // trees: a trunk mesh and one crown mesh per leaf colour, instanced (4 draw calls instead of 2 per tree)
 const spots=[];for(let i=0,step=Math.round(N*10/L);i<N;i+=step)for(const s of[-1,1]){const p=P[i],t=TG[i],k=i/step|0,d=(W+6+i*7%11)*s,x=p.x+t.z*d,z=p.z-t.x*d;
 if(roadNear(x,z,W+4)||Math.hypot(x-px,z-pz)<LAKE+7)continue;spots.push([x,z,(k+s+1)%3])}
@@ -44,9 +45,11 @@ const grass=new T.InstancedMesh(blade,sh('vec4 p=modelMatrix*instanceMatrix*vec4
 let blades=0;for(let k=0;k<10000;k++){const i=Math.random()*N|0,t=TG[i],e=(W+1.6+Math.random()**2*22)*(Math.random()<.5?-1:1),x=P[i].x+t.z*e,z=P[i].z-t.x*e;
 if(roadNear(x,z,W+1.4)||Math.hypot(x-px,z-pz)<LAKE+5)continue;o.position.set(x,H(x,z),z);o.rotation.y=Math.random()*6.3;o.scale.setScalar(.6+Math.random()*.9);o.updateMatrix();grass.setMatrixAt(blades++,o.matrix)}
 grass.count=blades;grass.frustumCulled=false;world.add(grass);
-const sq=W/6,box=new T.BoxGeometry(sq,.1,2),chk=[0xffffff,0x222222].map(c=>new T.InstancedMesh(box,lam(c),6)),nchk=[0,0],go=new T.Object3D;
-for(let i=-6;i<6;i++){go.position.set(P[0].x+i*sq+sq/2,.12,P[0].z);go.updateMatrix();chk[i&1].setMatrixAt(nchk[i&1]++,go.matrix)}
+const sq=W/6,box=new T.BoxGeometry(sq,.1,2),chk=[0xffffff,0x222222].map(c=>new T.InstancedMesh(box,lam(c),RUN?12:6)),nchk=[0,0],go=new T.Object3D;
+if(RUN)for(const g of[S0,FIN]){const p=P[g],t=TG[g];go.rotation.y=Math.atan2(t.x,t.z);for(let i=-6;i<6;i++){go.position.set(p.x+t.z*(i*sq+sq/2),H(p.x,p.z)+.12,p.z-t.x*(i*sq+sq/2));go.updateMatrix();chk[i&1].setMatrixAt(nchk[i&1]++,go.matrix)}} // squares along the road's own sideways direction
+else for(let i=-6;i<6;i++){go.position.set(P[0].x+i*sq+sq/2,.12,P[0].z);go.updateMatrix();chk[i&1].setMatrixAt(nchk[i&1]++,go.matrix)}
 for(const m of chk){m.frustumCulled=false;world.add(m)}
-buildRails();buildLineMesh();buildSkids()}
+buildRails();if(RUN)LM=null;else buildLineMesh(); // a run has no racing line yet
+buildSkids()}
 buildTrack(map);window.loadStep?.(.4);
 
