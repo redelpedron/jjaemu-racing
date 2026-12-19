@@ -56,7 +56,7 @@ const THREE={Vector3:V3,Vector2:V2,Color:Col,CatmullRomCurve3:Curve,Scene:class 
  HemisphereLight:class extends O3{constructor(){super();this.isHemisphereLight=true;this.intensity=1}},BufferGeometry:Geo,Float32BufferAttribute:Attr,BufferAttribute:Attr,
  MeshLambertMaterial:Mat,MeshBasicMaterial:Mat,LineBasicMaterial:Mat,ShaderMaterial:Mat,PlaneGeometry:Plane,
  SphereGeometry:geo((r,w=8,h=6)=>w*h*2),CylinderGeometry:geo((a,b,h,r=8)=>4*r),ConeGeometry:geo((r,h,s=8)=>3*s),IcosahedronGeometry:geo(()=>20),RingGeometry:geo((i,o,t=8)=>t*2),CircleGeometry:geo((r,s=8)=>s),BoxGeometry:geo(()=>12),
- CanvasTexture:class{constructor(c){this.image=c;this.offset={x:0,y:0};this.wrapS=this.wrapT=0}},AdditiveBlending:2,RepeatWrapping:1000,TextureLoader:class{load(u,ok){st.textures.push(u);Promise.resolve().then(()=>ok&&ok({}));return{}}}};
+ CanvasTexture:class{constructor(c){this.image=c;this.offset={x:0,y:0};this.wrapS=this.wrapT=0}},AdditiveBlending:2,CustomBlending:5,OneFactor:201,OneMinusSrcAlphaFactor:205,RepeatWrapping:1000,TextureLoader:class{load(u,ok){st.textures.push(u);Promise.resolve().then(()=>ok&&ok({}));return{}}}};
 // ---------- DOM, parsed from the real index.html
 function ctxStub(){return new Proxy({},{get:(t,p)=>p in t?t[p]:p==='putImageData'?(im)=>{t.lastImage=im}:p==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}):p==='createLinearGradient'?()=>({stops:[],addColorStop(o,c){this.stops.push([o,c])}}):(...a)=>{st.ctx[p]=(st.ctx[p]||0)+1},set:(t,p,v)=>{st.ctxSets++;t[p]=v;return true}})}
 const all=[];

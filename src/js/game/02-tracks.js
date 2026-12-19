@@ -47,7 +47,7 @@ const trace=(pts,f,open)=>{const r=new Path2D;pts.forEach((p,i)=>r[i?'lineTo':'m
 const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),im=g.createImageData(128,128);let s=12345;const rnd=()=>(s=s*16807%2147483647)/2147483647;
 for(let i=0;i<128*128;i++){const r=rnd(),v=r<.04?205:r>.96?255:248+(rnd()-.5)*20;im.data.set([v,v,v,255],i*4)}g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t})();
 // <glass>
-// The racing line is a ribbon of glass: a tinted, translucent body whose edges are denser (so it looks to have thickness), and a second layer, drawn additively, of
+// The racing line is a ribbon of glass: a tinted, translucent body whose edges are denser (so it looks to have thickness), and, added on top in the same pass (glassMat), a layer of
 // highlights: thin bright rim lines, and a soft streak that glints in a band travelling along the line. Both are painted once, pixel by pixel, into small canvases.
 // The body is white with an alpha profile (the vertex colours tint it); u runs across the ribbon, v along it, one glint period (14 m) per repeat.
 const glass=(()=>{const W=64,H=128,smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},bump=(x,c,s)=>{const d=(x-c)/s;return Math.exp(-d*d)},

@@ -2,7 +2,8 @@
 //~ Classic script: all of src/js/game/*.js share one scope and run in the order index.html lists them.
 // Rails and racing line. buildTrack builds both with the track.
 let RL=W+1.7,RI=RL-.45; // rail centre and its inner face, metres from the centreline (the road is W wide each side); buildTrack redoes them for each track's W
-let showLine=true,LM,LG,LV,LK=0; // LM: the line's tinted body, LG: its highlightstry{showLine=localStorage.jjaemuLine!=='0'}catch(e){} // the racing line is on unless switched off in the pause menu
+let showLine=true,LM,LV,LK=0; // LM: the racing line (glass body and highlights in one mesh)
+try{showLine=localStorage.jjaemuLine!=='0'}catch(e){} // the racing line is on unless switched off in the pause menu
 // Cushioned rails on cat-ear posts along both road edges. Where the road bends tighter than the rail offset (the hairpins) the inner
 // rail would fold back across the road, so a rail point is kept only if no part of the centreline is closer to it than RL.
 function buildRails(){
@@ -52,7 +53,14 @@ const R=RUN?N:2*N+1; // pairs of vertices: a run's line is the road once; a loop
 for(let s=0;s<R;s++){const i=s%N,p=P[i],n=ln.n[i];for(const k of[-1.15,1.15]){const o=ln.e[i]+k,x=p.x+n[0]*o,z=p.z+n[1]*o;v.push(x,H(x,z)+.22,z);uv.push(k<0?0:1,s*L/N/14)}}
 for(let s=0;s<R-1;s++){const a=2*s;ix.push(a,a+2,a+1,a+1,a+2,a+3)}
 const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(v.length),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
-LM=mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:2,map:glass.body,transparent:true,depthWrite:false}));LM.renderOrder=2;LM.frustumCulled=false;LM.visible=false;
-// the highlights: the same ribbon again (sharing its positions, UVs and triangles, with its own colours: the line's colour made lighter), adding light
-const g2=new T.BufferGeometry;g2.setAttribute('position',g.attributes.position);g2.setAttribute('uv',g.attributes.uv);g2.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(v.length),3));g2.setIndex(ix);
-LG=mesh(g2,new T.MeshBasicMaterial({vertexColors:true,side:2,map:glass.gloss,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));LG.renderOrder=3;LG.frustumCulled=false;LG.visible=false}
+LM=mesh(g,glassMat());LM.renderOrder=2;LM.frustumCulled=false;LM.visible=false}
+// Body and highlights in one pass (they used to be two meshes: a second draw call, a second ribbon of overdraw and a second colour upload every frame).
+// The shader outputs premultiplied colour: the body over the road (c*a, leaving 1-a of what is behind) plus the highlights added on top (cg*g), which with
+// ONE, ONE_MINUS_SRC_ALPHA blending is exactly what the two passes produced. cg, the highlights' colour, is the body's made lighter by .28 per channel,
+// worked out here rather than kept in a second colour buffer. The glint scrolls with the shared clock, so lineFx() has nothing to update for it.
+function glassMat(){return new T.ShaderMaterial({uniforms:{t:U,fc:FC,fn:FN,body:{value:glass.body},gloss:{value:glass.gloss}},vertexColors:true,side:2,transparent:true,depthWrite:false,
+blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+vertexShader:'varying vec3 vc;varying vec2 vu;varying float d;void main(){vc=color;vu=uv;vec4 mv=modelViewMatrix*vec4(position,1.);d=-mv.z;gl_Position=projectionMatrix*mv;}',
+fragmentShader:'uniform float t;uniform vec3 fc;uniform vec2 fn;uniform sampler2D body,gloss;varying vec3 vc;varying vec2 vu;varying float d;void main(){'+
+'float a=texture2D(body,vu).a,g=texture2D(gloss,vu+vec2(0.,t*.12)).a,f=smoothstep(fn.x,fn.y,d);'+
+'gl_FragColor=vec4(mix(vc,fc,f)*a+mix(min(vc+.28,1.),fc,f)*g,a);}'})}

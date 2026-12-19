@@ -3,11 +3,14 @@
 // <tires>
 // One tyre box: the tread gauge is the grip left (tread blocks that disappear from the top as it wears, green to amber to red), its ring is the temperature colour (blue cold,
 // green at the sweet spot, red hot) and the gauge widens with the load; the numbers are the temperature and the grip. The DOM is only touched when something changed.
-const tireEls=[...$('tires').children].map(box=>({gauge:box.querySelector('.tg'),fill:box.querySelector('.tf'),temp:box.querySelector('b'),grip:box.querySelector('small')})),tireKey=[];
-function setTire(i,t){const grip=Math.max(0,1-t.w),pct=Math.round(grip*100),deg=Math.round(t.t),th=Math.round(Math.max(0,Math.min(220,(110-t.t)*4))),gh=Math.round(Math.max(0,Math.min(130,(grip-.15)*160))),
-ld=Math.round(Math.min(5,t.load/1200)*2)/2,k=`${deg}|${pct}|${th}|${gh}|${ld}`;if(tireKey[i]===k)return;tireKey[i]=k;const e=tireEls[i];
-e.temp.textContent=`${deg}°`;e.temp.style.color=`hsl(${th},85%,68%)`;e.grip.textContent=`${pct}%`;
-e.fill.style.clipPath=`inset(${100-pct}% 0 0 0)`;e.fill.style.background=`hsl(${gh},75%,52%)`;
+// The numbers change often (a degree, a percent); the styles behind them (a blurred glow, a masked and clipped gauge) are costly to repaint, so they are
+// keyed separately on coarser steps: hues in 12-degree steps (about 3 °C), the tread in 5% steps, the load in half steps. Text-only changes don't touch them.
+const tireEls=[...$('tires').children].map(box=>({gauge:box.querySelector('.tg'),fill:box.querySelector('.tf'),temp:box.querySelector('b'),grip:box.querySelector('small')})),tireKey=[],tireLook=[];
+function setTire(i,t){const grip=Math.max(0,1-t.w),pct=Math.round(grip*100),deg=Math.round(t.t),e=tireEls[i],k=`${deg}|${pct}`;
+if(tireKey[i]!==k){tireKey[i]=k;e.temp.textContent=`${deg}°`;e.grip.textContent=`${pct}%`}
+const th=Math.round(Math.max(0,Math.min(220,(110-t.t)*4))/12)*12,gh=Math.round(Math.max(0,Math.min(130,(grip-.15)*160))/12)*12,cut=Math.round((100-pct)/5)*5,
+ld=Math.round(Math.min(5,t.load/1200)*2)/2,l=`${th}|${gh}|${cut}|${ld}`;if(tireLook[i]===l)return;tireLook[i]=l;
+e.temp.style.color=`hsl(${th},85%,68%)`;e.fill.style.clipPath=`inset(${cut}% 0 0 0)`;e.fill.style.background=`hsl(${gh},75%,52%)`;
 e.gauge.style.boxShadow=`0 0 0 1.5px hsl(${th},80%,58%),0 0 8px hsl(${th},80%,55%,.55)`;e.gauge.style.transform=`scaleX(${(.8+ld*.08).toFixed(2)})`}
 // </tires>
 const DASH='--:--.--',cache={},pad=(n,w=2)=>String(n).padStart(w,'0');

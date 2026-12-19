@@ -12,7 +12,7 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
  e.eval('buildTrack(0);reset();on=1;count=0');e.key('KeyW',1);for(let i=0;i<100;i++)e.frame(16.7);
  const s0=JSON.parse(JSON.stringify({u:e.st.uploads,d:e.st.dom,ls:e.st.ls.get,t:e.st.tangentAt+e.st.pointAt,rs:e.st.canvasResize}));for(let i=0;i<120;i++)e.frame(16.7);
  const f=120,u=(e.st.uploads.floats-s0.u.floats)/f,tx=(e.st.dom.text-s0.d.text)/f,lsr=(e.st.ls.get-s0.ls)/f,sp=(e.st.tangentAt+e.st.pointAt-s0.t)/f;
- ok(u<=3000,`GPU buffer upload while racing: ${u.toFixed(0)} floats per frame (budget 3,000: two layers of window colours; the whole line was 12,000 and re-sent every frame)`);
+ ok(u<=2500,`GPU buffer upload while racing: ${u.toFixed(0)} floats per frame (budget 2,500; the whole racing line was 12,000 and re-sent every frame, and a second highlight layer doubled the window)`);
  ok(tx<=6,`DOM text writes per frame: ${tx.toFixed(1)} (budget 6)`);ok(lsr==0,`localStorage reads per frame: ${lsr} (read only when a race finishes)`);
  ok(sp<=14,`spline calls per frame: ${sp.toFixed(1)} (budget 14; the rivals' 12 are the remaining ones)`);
 })().catch(x=>{console.error('FAILURE',x.stack||x);process.exit(1)});

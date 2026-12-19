@@ -29,11 +29,11 @@ if(vo>1)drift=charge=0}
 // red from 110%. Checked against physics.js: at 100% the car holds the line with a few degrees of slip, at 110% it starts to slide.
 // A wet road lowers every limit by the same grip ratio the physics uses.
 const GC=[[.1,.78,.34],[1,.68,.06],[.95,.14,.16]]; // saturated: the body is translucent, so it blends toward the grey road and would wash out otherwise
-function lineFx(){if(!LM)return;LM.visible=LG.visible=!!on&&showLine;if(!LM.visible)return;glass.gloss.offset.y=U.value*.12; // the glint travels toward the car
-const g0=RUN?Math.max(0,Math.min(idx-4,N-2)):(idx+N-4)%N,kk=RUN?Math.min(LK,N-1-g0):LK,sg=Math.sqrt(1-.32*met.wet),a=LM.geometry.attributes.color,b=LG.geometry.attributes.color;LM.geometry.setDrawRange(g0*6,kk*6);LG.geometry.setDrawRange(g0*6,kk*6); // kk: a run's window ends with the road
+function lineFx(){if(!LM)return;LM.visible=!!on&&showLine;if(!LM.visible)return; // the glint moves by itself in the shader (glassMat)
+const g0=RUN?Math.max(0,Math.min(idx-4,N-2)):(idx+N-4)%N,kk=RUN?Math.min(LK,N-1-g0):LK,sg=Math.sqrt(1-.32*met.wet),a=LM.geometry.attributes.color;LM.geometry.setDrawRange(g0*6,kk*6); // kk: a run's window ends with the road
 for(let k=0;k<=kk;k++){const t=clamp01((spd/(LV[RUN?g0+k:(g0+k)%N]*sg)-.9)/.2),j=t<.5?0:1,f=t<.5?t*2:t*2-1,o=(g0+k)*6;
-for(let m=0;m<3;m++){const c=GC[j][m]+(GC[j+1][m]-GC[j][m])*f;a.array[o+m]=a.array[o+3+m]=c;b.array[o+m]=b.array[o+3+m]=Math.min(1,c+.28)}} // b: the highlights' colour, a lighter shade of the body's
-for(const q of[a,b]){q.updateRange.offset=g0*6;q.updateRange.count=(kk+1)*6;q.needsUpdate=true}} // upload just the window that changed, not the whole lap's colours
+for(let m=0;m<3;m++)a.array[o+m]=a.array[o+3+m]=GC[j][m]+(GC[j+1][m]-GC[j][m])*f}
+a.updateRange.offset=g0*6;a.updateRange.count=(kk+1)*6;a.needsUpdate=true} // upload just the window that changed, not the whole lap's colours
 function drive(dt){const g=nearest(),t=TG[g],nx=t.z,nz=-t.x,e=(car.x-P[g].x)*nx+(car.z-P[g].z)*nz,off=away>W+1;
 const steer=(key.a?1:0)-(key.d?1:0),run=count<=0&&!oob;
 if(key[' ']&&y==0&&run&&!drift){vy=11;hop=1;meow()}vy-=28*dt;y=Math.max(0,y+vy*dt);if(!y)vy=0;
